@@ -13,6 +13,9 @@
 		A686162EA4C349A4A58F35E5 /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A919889B2354E5EB00B75EEE /* SettingsStore.swift */; };
 		2DBE5A4919F244E2A30A2092 /* PumpManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 432CF87220D774220066B889 /* PumpManager.swift */; };
 		D1A0B0000000000000000081 /* PersistenceControllerMigrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A0B0000000000000000080 /* PersistenceControllerMigrationTests.swift */; };
+		A5952001A001000000000008 /* KeyboardTextField.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5952001A001000000000007 /* KeyboardTextField.swift */; };
+		A5952001A001000000000006 /* View+KeyboardFieldVisibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5952001A001000000000005 /* View+KeyboardFieldVisibility.swift */; };
+		A5952001A001000000000004 /* View+Input.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5952001A001000000000003 /* View+Input.swift */; };
 		142CB75D2A60C01E0075748A /* ListButtonStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 142CB75C2A60C01E0075748A /* ListButtonStyle.swift */; };
 		142CB7612A60C0440075748A /* FavoriteFood.swift in Sources */ = {isa = PBXBuildFile; fileRef = 142CB7602A60C0440075748A /* FavoriteFood.swift */; };
 		1452F4B02A85219100F8B9E4 /* AbsorptionTimePickerRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1452F4AF2A85219100F8B9E4 /* AbsorptionTimePickerRow.swift */; };
@@ -406,7 +409,7 @@
 		89BE75C72464B4A900B145D9 /* Environment+Dismiss.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89BE75C62464B4A900B145D9 /* Environment+Dismiss.swift */; };
 		89BE75CB2464BC2000B145D9 /* AlertContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89BE75CA2464BC2000B145D9 /* AlertContent.swift */; };
 		89CA2B38226D4456004D9350 /* DateRelativeQuantity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89CA2B37226D4456004D9350 /* DateRelativeQuantity.swift */; };
-		89CAB36B24C9EC25009EE3CE /* DismissibleKeyboardTextField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89CAB36A24C9EC25009EE3CE /* DismissibleKeyboardTextField.swift */; };
+		89CAB36B24C9EC25009EE3CE /* KeyboardDismissAccessory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89CAB36A24C9EC25009EE3CE /* KeyboardDismissAccessory.swift */; };
 		89CAB36D24C9EC98009EE3CE /* Keyboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89CAB36C24C9EC98009EE3CE /* Keyboard.swift */; };
 		89CAB36F24C9ECCA009EE3CE /* View+KeyboardAware.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89CAB36E24C9ECCA009EE3CE /* View+KeyboardAware.swift */; };
 		89CAB37124CB4DEC009EE3CE /* WarningView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89CAB37024CB4DEC009EE3CE /* WarningView.swift */; };
@@ -906,6 +909,7 @@
 		F32267F32922468AE1842E87 /* ExponentialInsulinModelPreset.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE740E37B2E8C9D7127F3362 /* ExponentialInsulinModelPreset.swift */; };
 		3F000B03D77E59F4684B6B51 /* InsulinModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE033FF09BB05986CDE8BC43 /* InsulinModel.swift */; };
 		91FEB09C03AC4CD5E71D6C73 /* InsulinModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE033FF09BB05986CDE8BC43 /* InsulinModel.swift */; };
+		FB3933475C6B263D1D70BC83 /* ActionArea.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15ABBB61554CA19FAA58E419 /* ActionArea.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1069,6 +1073,9 @@
 
 /* Begin PBXFileReference section */
 		D1A0B0000000000000000080 /* PersistenceControllerMigrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistenceControllerMigrationTests.swift; sourceTree = "<group>"; };
+		A5952001A001000000000007 /* KeyboardTextField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "KeyboardTextField.swift"; sourceTree = "<group>"; };
+		A5952001A001000000000005 /* View+KeyboardFieldVisibility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "View+KeyboardFieldVisibility.swift"; sourceTree = "<group>"; };
+		A5952001A001000000000003 /* View+Input.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "View+Input.swift"; sourceTree = "<group>"; };
 		142CB75C2A60C01E0075748A /* ListButtonStyle.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ListButtonStyle.swift; sourceTree = "<group>"; };
 		142CB7602A60C0440075748A /* FavoriteFood.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = FavoriteFood.swift; sourceTree = "<group>"; };
 		1452F4AF2A85219100F8B9E4 /* AbsorptionTimePickerRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AbsorptionTimePickerRow.swift; sourceTree = "<group>"; };
@@ -1086,6 +1093,7 @@
 		14D906ED2A84579B006EB79A /* NewFavoriteFood.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewFavoriteFood.swift; sourceTree = "<group>"; };
 		14D906EF2A8457AB006EB79A /* StoredFavoriteFood.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoredFavoriteFood.swift; sourceTree = "<group>"; };
 		14D906F12A845868006EB79A /* FavoriteFoodListRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoriteFoodListRow.swift; sourceTree = "<group>"; };
+		15ABBB61554CA19FAA58E419 /* ActionArea.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ActionArea.swift; sourceTree = "<group>"; };
 		1D096BF924C242300078B6B5 /* CheckmarkListItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckmarkListItem.swift; sourceTree = "<group>"; };
 		1D096C0424C624F70078B6B5 /* InsulinModelSettings+LoopKitUI.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "InsulinModelSettings+LoopKitUI.swift"; sourceTree = "<group>"; };
 		1D0E708426BDE3BB00AECF0D /* HKDeviceCodableTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HKDeviceCodableTests.swift; sourceTree = "<group>"; };
@@ -1442,7 +1450,7 @@
 		89BE75C62464B4A900B145D9 /* Environment+Dismiss.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Environment+Dismiss.swift"; sourceTree = "<group>"; };
 		89BE75CA2464BC2000B145D9 /* AlertContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertContent.swift; sourceTree = "<group>"; };
 		89CA2B37226D4456004D9350 /* DateRelativeQuantity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateRelativeQuantity.swift; sourceTree = "<group>"; };
-		89CAB36A24C9EC25009EE3CE /* DismissibleKeyboardTextField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DismissibleKeyboardTextField.swift; sourceTree = "<group>"; };
+		89CAB36A24C9EC25009EE3CE /* KeyboardDismissAccessory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardDismissAccessory.swift; sourceTree = "<group>"; };
 		89CAB36C24C9EC98009EE3CE /* Keyboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keyboard.swift; sourceTree = "<group>"; };
 		89CAB36E24C9ECCA009EE3CE /* View+KeyboardAware.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "View+KeyboardAware.swift"; sourceTree = "<group>"; };
 		89CAB37024CB4DEC009EE3CE /* WarningView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WarningView.swift; sourceTree = "<group>"; };
@@ -2092,7 +2100,8 @@
 				89904031245B5CA500F1C0A2 /* Deletable.swift */,
 				B451D1132A166403004878F1 /* DemoPlaceHolderView.swift */,
 				B46B62B023FF0CA6001E69BA /* DescriptiveText.swift */,
-				89CAB36A24C9EC25009EE3CE /* DismissibleKeyboardTextField.swift */,
+				89CAB36A24C9EC25009EE3CE /* KeyboardDismissAccessory.swift */,
+				A5952001A001000000000007 /* KeyboardTextField.swift */,
 				895FE07B22011F0C00FCF18A /* DoubleRangeTableViewCell.swift */,
 				895FE07222011F0B00FCF18A /* DoubleRangeTableViewCell.xib */,
 				89186C0A24BFD6DB0003D0F3 /* DurationPicker.swift */,
@@ -2186,6 +2195,7 @@
 				84EE97802D71293E00D5E941 /* GlucoseHistoryLayer.swift */,
 				84EE97B02D7A42DB00D5E941 /* ChartPointsScatterBorderedCirclesLayer.swift */,
 				84EE97B22D7A59AE00D5E941 /* ManualBolusDoseChartLayer.swift */,
+				15ABBB61554CA19FAA58E419 /* ActionArea.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -2893,6 +2903,8 @@
 				1D97A33B256F11E00042737E /* View+InsetGroupedListStyle.swift */,
 				89CAB36E24C9ECCA009EE3CE /* View+KeyboardAware.swift */,
 				1DC9240E2575EF9A004F132A /* QuantityFormatter+Guardrails.swift */,
+				A5952001A001000000000005 /* View+KeyboardFieldVisibility.swift */,
+				A5952001A001000000000003 /* View+Input.swift */,
 			);
 			path = Extensions;
 			sourceTree = "<group>";
@@ -3766,6 +3778,9 @@
 				84E8BBBE2CC9976E0078E6CF /* BulletedListView.swift in Sources */,
 				842E40402F22E19A000CCCE0 /* ReviewNewPresetView.swift in Sources */,
 				89CAB36F24C9ECCA009EE3CE /* View+KeyboardAware.swift in Sources */,
+				A5952001A001000000000008 /* KeyboardTextField.swift in Sources */,
+				A5952001A001000000000006 /* View+KeyboardFieldVisibility.swift in Sources */,
+				A5952001A001000000000004 /* View+Input.swift in Sources */,
 				842E402C2F22DAEF000CCCE0 /* InsulinScaleAdjustView.swift in Sources */,
 				E9086B2F24B3A5080062F5C8 /* ChartColorPalette.swift in Sources */,
 				842E406D2F22EFD5000CCCE0 /* Image+Optional.swift in Sources */,
@@ -3951,7 +3966,7 @@
 				84EE97B12D7A42DB00D5E941 /* ChartPointsScatterBorderedCirclesLayer.swift in Sources */,
 				E949E38924AFC82F00024DA0 /* DeliveryLimitsInformationView.swift in Sources */,
 				C18733B429B9492300519CDF /* HKUnit.swift in Sources */,
-				89CAB36B24C9EC25009EE3CE /* DismissibleKeyboardTextField.swift in Sources */,
+				89CAB36B24C9EC25009EE3CE /* KeyboardDismissAccessory.swift in Sources */,
 				E9086B4A24B540B70062F5C8 /* DateFormatter.swift in Sources */,
 				89AC9DCB24529927004A6B8A /* QuantityPicker.swift in Sources */,
 				A9D3FF0E2A6C198C000C891D /* ChartPoint.swift in Sources */,
@@ -3963,6 +3978,7 @@
 				C18733AA29B9492300519CDF /* NumberFormatter.swift in Sources */,
 				89F6E311244A1AAB00CB9E15 /* SettingDescription.swift in Sources */,
 				1DE35E7A24ABEC720086F9AE /* DeviceManagerUI.swift in Sources */,
+				FB3933475C6B263D1D70BC83 /* ActionArea.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
