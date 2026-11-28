@@ -199,7 +199,7 @@ class MockPumpManagerSettingsViewModel: ObservableObject {
     }
     
     var reservoirAccuracyString: String {
-        pumpManager.state.reservoirUnitsRemaining >= 50 ? "Estimated Reading" : "Accurate Reading"
+        pumpManager.state.reservoirUnitsRemaining >= MockPumpManager.reservoirMeasurementLimit ? "Estimated Reading" : "Accurate Reading"
     }
     
     init(pumpManager: MockPumpManager) {
