@@ -162,14 +162,11 @@ open class QuantityFormatter {
 }
 
 public extension ReservoirLevel {
-    /// Formats a reservoir reading using localized insulin units.
-    /// A nil maximumFractionDigits uses the standard insulin quantity precision.
-    func formatted(locale: Locale = .current, includeUnit: Bool = true, maximumFractionDigits: Int? = nil) -> String {
+    /// Formats a reservoir reading using localized insulin units, rounded to whole units by default.
+    func formatted(locale: Locale = .current, includeUnit: Bool = true, maximumFractionDigits: Int = 0) -> String {
         let formatter = QuantityFormatter(for: .internationalUnit)
         formatter.locale = locale
-        if let maximumFractionDigits {
-            formatter.numberFormatter.maximumFractionDigits = maximumFractionDigits
-        }
+        formatter.numberFormatter.maximumFractionDigits = maximumFractionDigits
 
         let units: Double
         switch self {

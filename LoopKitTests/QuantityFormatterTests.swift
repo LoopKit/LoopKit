@@ -10,7 +10,7 @@ import XCTest
 
 class QuantityFormatterTests: XCTestCase {
 
-    func testReservoirFormattingPreservesLimitsAtDefaultAndWholeUnitPrecision() {
+    func testReservoirFormattingDefaultsToWholeUnitsAndPreservesLimits() {
         let locales = [("en_US", "."), ("de_DE", ",")]
         for (identifier, decimalSeparator) in locales {
             let locale = Locale(identifier: identifier)
@@ -23,10 +23,10 @@ class QuantityFormatterTests: XCTestCase {
                 (.measured(units: 12.3454), "12\(decimalSeparator)345", "12"),
                 (.measured(units: 12.3456), "12\(decimalSeparator)346", "12")
             ]
-            for (level, number, wholeUnits) in cases {
-                XCTAssertEqual(level.formatted(locale: locale), "\(number)\u{00a0}U", "\(identifier): \(level)")
-                XCTAssertEqual(level.formatted(locale: locale, includeUnit: false), number, "\(identifier): \(level)")
-                XCTAssertEqual(level.formatted(locale: locale, maximumFractionDigits: 0), "\(wholeUnits)\u{00a0}U", "\(identifier): \(level)")
+            for (level, threeFractionDigits, wholeUnits) in cases {
+                XCTAssertEqual(level.formatted(locale: locale), "\(wholeUnits)\u{00a0}U", "\(identifier): \(level)")
+                XCTAssertEqual(level.formatted(locale: locale, includeUnit: false), wholeUnits, "\(identifier): \(level)")
+                XCTAssertEqual(level.formatted(locale: locale, maximumFractionDigits: 3), "\(threeFractionDigits)\u{00a0}U", "\(identifier): \(level)")
             }
         }
     }
