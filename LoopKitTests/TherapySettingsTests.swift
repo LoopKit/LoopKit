@@ -305,6 +305,20 @@ class TherapySettingsCodableTests: XCTestCase {
         XCTAssertEqual(80 ,settings.minimumConfiguredTargetLowerBound?.doubleValue(for: .milligramsPerDeciliter))
 
     }
+
+    func testImpactSensitivityConvertsToDisplayUnits() throws {
+        var settings = TherapySettings.test
+        settings.insulinSensitivitySchedule = InsulinSensitivitySchedule(
+            unit: .milligramsPerDeciliter,
+            dailyItems: [RepeatingScheduleValue(startTime: .hours(0), value: 54.0)],
+            timeZone: .currentFixed
+        )
+
+        let isf = try XCTUnwrap(settings.impact(for: 1.5).isf)
+
+        XCTAssertEqual(isf.doubleValue(for: .milligramsPerDeciliterPerInternationalUnit), 36, accuracy: 0.001)
+        XCTAssertEqual(isf.doubleValue(for: LoopUnit.millimolesPerLiter.unitDivided(by: .internationalUnit)), 2.0, accuracy: 0.01)
+    }
 }
 
 fileprivate extension TherapySettings {
