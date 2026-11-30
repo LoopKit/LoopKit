@@ -47,6 +47,8 @@ public final class MockPumpManager: TestingPumpManager {
     
     public static let localizedTitle = "Pump Simulator"
 
+    public static let reservoirMeasurementLimit: Double = 50
+
     public var localizedTitle: String {
         return MockPumpManager.localizedTitle
     }
@@ -248,7 +250,10 @@ public final class MockPumpManager: TestingPumpManager {
             basalDeliveryState: basalDeliveryState(for: state),
             bolusState: bolusState(for: state),
             insulinType: state.insulinType,
-            deliveryIsUncertain: state.deliveryIsUncertain
+            deliveryIsUncertain: state.deliveryIsUncertain,
+            reservoirLevel: state.reservoirUnitsRemaining >= Self.reservoirMeasurementLimit
+                ? .aboveThreshold(units: Self.reservoirMeasurementLimit)
+                : .measured(units: state.reservoirUnitsRemaining)
         )
     }
 
