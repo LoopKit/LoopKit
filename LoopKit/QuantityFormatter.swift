@@ -161,6 +161,26 @@ open class QuantityFormatter {
     }
 }
 
+public extension ReservoirLevel {
+    /// Formats a reservoir reading using localized insulin units, rounded to whole units by default.
+    func formatted(locale: Locale = .current, includeUnit: Bool = true, maximumFractionDigits: Int = 0) -> String {
+        let formatter = QuantityFormatter(for: .internationalUnit)
+        formatter.locale = locale
+        formatter.numberFormatter.maximumFractionDigits = maximumFractionDigits
+
+        let units: Double
+        switch self {
+        case .measured(let value):
+            units = value
+        case .aboveThreshold(let threshold):
+            units = threshold
+            formatter.numberFormatter.positiveSuffix += "+"
+        }
+
+        return formatter.string(from: LoopQuantity(unit: .internationalUnit, doubleValue: units), includeUnit: includeUnit) ?? ""
+    }
+}
+
 public extension LoopQuantity {
     /// if fractionDigits is nil, defaults to the unit maxFractionDigits
     func doubleValue(for unit: LoopUnit, withRounding: Bool, usingFractionDigits fractionDigits: Int? = nil) -> Double {
