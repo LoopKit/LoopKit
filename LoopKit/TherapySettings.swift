@@ -154,7 +154,7 @@ extension TherapySettings {
             if let baseQuantity = insulinSensitivitySchedule?.quantity(at: Date()) {
                 let value = baseQuantity.doubleValue(for: .milligramsPerDeciliter)
                 let adjustedValue = value / insulinMultiplier
-                return LoopQuantity(unit: .milligramsPerDeciliter, doubleValue: adjustedValue)
+                return LoopQuantity(unit: .milligramsPerDeciliterPerInternationalUnit, doubleValue: adjustedValue)
             } else {
                 return nil
             }
