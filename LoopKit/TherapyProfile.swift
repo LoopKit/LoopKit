@@ -159,9 +159,9 @@ public enum TherapyProfileSchedule: CaseIterable, Hashable {
 // MARK: - Fingerprint
 
 extension TherapyProfile {
-    /// Identifies the profile's schedule values, so a change made from an outdated copy is refused. A follower computes it
-    /// from the uploaded profile and sends it with a remote command; the command's OTP, not the fingerprint, authorizes
-    /// the command. Canonical form, with glucose values in `unit` and every value to three decimals:
+    /// Identifies the profile's schedule values, so a change made from an outdated copy is refused. A service uploads it
+    /// with each profile and a follower sends that value back with a remote command; the command's OTP, not the
+    /// fingerprint, authorizes the command. Canonical form, with glucose values in `unit` and every value to three decimals:
     /// `basal=<seconds>:<value>,...;carbratio=...;sens=...;target_low=...;target_high=...`, hashed with SHA-256, first
     /// 16 hex characters. Nil when a glucose schedule has no values in `unit`.
     public func fingerprint(unit: LoopUnit) -> String? {
@@ -226,6 +226,7 @@ public enum TherapyProfileError: LocalizedError, Equatable {
     case cannotDeleteDefault
     case cannotRenameDefault
     case conflict
+    case fingerprintRequired
     case noPump
     case maximumBasalRateNotSet
     case operationInProgress
@@ -265,6 +266,8 @@ public enum TherapyProfileError: LocalizedError, Equatable {
             return String(format: LocalizedString("The %1$@ profile cannot be renamed", comment: "Therapy profile error: rename Default (1: Default)"), TherapyProfile.defaultName)
         case .conflict:
             return LocalizedString("The profile changed on the phone after it was uploaded. Review it again and resend.", comment: "Therapy profile error: fingerprint mismatch")
+        case .fingerprintRequired:
+            return LocalizedString("The change does not say which version of the profile it was made from. Review it again and resend.", comment: "Therapy profile error: remote update without a fingerprint")
         case .noPump:
             return LocalizedString("No pump is configured, so the basal rates cannot be checked", comment: "Therapy profile error: no pump")
         case .maximumBasalRateNotSet:
@@ -416,6 +419,9 @@ public protocol TherapyProfileDelegate: AnyObject {
 
     func activateTherapyProfile(named name: String, expectedFingerprint: String?, trigger: TherapyProfileSwitchTrigger) async throws
 
+    /// Activates as above and keeps `request`, the remote command that asked for it, with the switch.
+    func activateTherapyProfile(named name: String, expectedFingerprint: String?, trigger: TherapyProfileSwitchTrigger, request: DoseMetadata.RemoteRequest?) async throws
+
     /// Creates the profile when `originalName` is nil, else updates (and with a new name, renames) that profile.
     /// Scheduled switches follow a rename.
     func saveTherapyProfile(_ profile: TherapyProfile, originalName: String?, expectedFingerprint: String?) async throws
@@ -433,6 +439,10 @@ public protocol TherapyProfileDelegate: AnyObject {
 }
 
 public extension TherapyProfileDelegate {
+    func activateTherapyProfile(named name: String, expectedFingerprint: String?, trigger: TherapyProfileSwitchTrigger, request: DoseMetadata.RemoteRequest?) async throws {
+        try await activateTherapyProfile(named: name, expectedFingerprint: expectedFingerprint, trigger: trigger)
+    }
+
     func activateTherapyProfile(named name: String) async throws {
         try await activateTherapyProfile(named: name, expectedFingerprint: nil, trigger: .local)
     }

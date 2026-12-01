@@ -265,7 +265,8 @@ public struct TherapyProfileValidator {
             maximumBasalScheduleEntryCount: maximumBasalScheduleEntryCount,
             carbRatio: .init(bounds: carbRatioAbsolute, step: 0.1, recommended: carbRatioRecommended),
             sensitivity: .init(bounds: sensitivityAbsolute, step: glucoseStep, recommended: sensitivityRecommended),
-            target: .init(bounds: targetAbsolute, step: glucoseStep, recommended: targetRecommended),
+            // The editor's step: it offers the bounds and the multiples of the step between them.
+            target: .init(bounds: targetAbsolute, step: unit.glucosePickerStride, recommended: targetRecommended),
             maximumScheduleEntryCount: Self.maximumScheduleEntryCount,
             segmentInterval: Self.scheduleSegmentInterval)
     }

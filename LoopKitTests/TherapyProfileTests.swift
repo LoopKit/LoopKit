@@ -420,6 +420,7 @@ final class TherapyProfileTests: XCTestCase {
         XCTAssertEqual(limits.basalRates.first, 0.05)
         XCTAssertEqual(limits.basalRates.last, 3.0)
         XCTAssertEqual(limits.target.bounds, 87...180)
+        XCTAssertEqual(limits.target.step, 5)
         XCTAssertEqual(limits.carbRatio.bounds, 2...150)
         XCTAssertEqual(limits.carbRatio.recommended, 4...28)
         XCTAssertEqual(limits.sensitivity.bounds, 10...500)
@@ -471,8 +472,15 @@ final class TherapyProfileTests: XCTestCase {
                 XCTAssertFalse(accepts(lowerValues.first! - step, upperValues.last!), label)
                 XCTAssertFalse(accepts(lowerValues.first!, upperValues.last! + step), label)
                 let limits = try XCTUnwrap(validator.editLimits(unit: unit))
+                XCTAssertEqual(limits.target.step, step, label)
                 XCTAssertEqual(limits.target.bounds.lowerBound, lowerValues.first!, accuracy: 0.0001, label)
                 XCTAssertEqual(limits.target.bounds.upperBound, upperValues.last!, accuracy: 0.0001, label)
+                // The bounds and the multiples of the step between them are the values the editor offers.
+                let lower = limits.target.bounds.lowerBound, upper = limits.target.bounds.upperBound
+                let offered = ([lower] + stride(from: (lower / step).rounded(.up) * step, through: upper + 0.0001, by: step).map { $0 } + [upper])
+                for value in offered {
+                    XCTAssertTrue(lowerValues.contains { abs($0 - value) < 0.0001 }, "\(label) offered \(value)")
+                }
             }
         }
     }

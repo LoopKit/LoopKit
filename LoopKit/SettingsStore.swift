@@ -340,6 +340,8 @@ public struct StoredSettings: Equatable {
     public var scheduledSwitchesSettledAt: Date?
     /// What made the active profile change last.
     public var activeProfileSwitchTrigger: TherapyProfileSwitchTrigger?
+    /// The remote command that made the active profile change last; nil unless the trigger is remote.
+    public var activeProfileSwitchRequest: DoseMetadata.RemoteRequest?
     public var syncIdentifier: UUID
 
     public init(date: Date = Date(),
@@ -370,6 +372,7 @@ public struct StoredSettings: Equatable {
                 scheduledSwitches: [ScheduledProfileSwitch] = [],
                 scheduledSwitchesSettledAt: Date? = nil,
                 activeProfileSwitchTrigger: TherapyProfileSwitchTrigger? = nil,
+                activeProfileSwitchRequest: DoseMetadata.RemoteRequest? = nil,
                 syncIdentifier: UUID = UUID()) {
         self.date = date
         self.controllerTimeZone = controllerTimeZone
@@ -399,6 +402,7 @@ public struct StoredSettings: Equatable {
         self.scheduledSwitches = scheduledSwitches
         self.scheduledSwitchesSettledAt = scheduledSwitchesSettledAt
         self.activeProfileSwitchTrigger = activeProfileSwitchTrigger
+        self.activeProfileSwitchRequest = activeProfileSwitchRequest
         self.syncIdentifier = syncIdentifier
     }
 }
@@ -476,6 +480,7 @@ extension StoredSettings: Codable {
                   scheduledSwitches: (try? container.decodeIfPresent([Lossy<ScheduledProfileSwitch>].self, forKey: .scheduledSwitches))??.compactMap(\.value) ?? [],
                   scheduledSwitchesSettledAt: try container.decodeIfPresent(Date.self, forKey: .scheduledSwitchesSettledAt),
                   activeProfileSwitchTrigger: try container.decodeIfPresent(TherapyProfileSwitchTrigger.self, forKey: .activeProfileSwitchTrigger),
+                  activeProfileSwitchRequest: try? container.decodeIfPresent(DoseMetadata.RemoteRequest.self, forKey: .activeProfileSwitchRequest),
                   syncIdentifier: try container.decode(UUID.self, forKey: .syncIdentifier))
     }
 
@@ -514,6 +519,7 @@ extension StoredSettings: Codable {
         }
         try container.encodeIfPresent(scheduledSwitchesSettledAt, forKey: .scheduledSwitchesSettledAt)
         try container.encodeIfPresent(activeProfileSwitchTrigger, forKey: .activeProfileSwitchTrigger)
+        try container.encodeIfPresent(activeProfileSwitchRequest, forKey: .activeProfileSwitchRequest)
         try container.encode(syncIdentifier, forKey: .syncIdentifier)
     }
 
@@ -564,6 +570,7 @@ extension StoredSettings: Codable {
         case scheduledSwitches
         case scheduledSwitchesSettledAt
         case activeProfileSwitchTrigger
+        case activeProfileSwitchRequest
         case syncIdentifier
     }
 }
