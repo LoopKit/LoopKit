@@ -31,7 +31,7 @@ struct SettingAdjustmentPreview: View {
         self.value = value
         self.displayUnit = displayUnit ?? value.unit
         self.name = name
-        self.valueFormatter = QuantityFormatter(for: value.unit)
+        self.valueFormatter = QuantityFormatter(for: self.displayUnit)
         self.unitFormatter = QuantityFormatter(for: self.displayUnit)
         if self.displayUnit == .internationalUnitsPerHour {
             // Basal rates get special treatment here. Loop's default max for basal rate is 3 digits,
