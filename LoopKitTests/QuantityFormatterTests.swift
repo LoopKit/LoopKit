@@ -10,6 +10,27 @@ import XCTest
 
 class QuantityFormatterTests: XCTestCase {
 
+    func testReservoirFormattingDefaultsToWholeUnitsAndPreservesLimits() {
+        let locales = [("en_US", "."), ("de_DE", ",")]
+        for (identifier, decimalSeparator) in locales {
+            let locale = Locale(identifier: identifier)
+            let cases: [(ReservoirLevel, String, String)] = [
+                (.measured(units: 0), "0", "0"),
+                (.measured(units: 50), "50", "50"),
+                (.aboveThreshold(units: 50), "50+", "50+"),
+                (.measured(units: 37.85), "37\(decimalSeparator)85", "38"),
+                (.measured(units: 37.15), "37\(decimalSeparator)15", "37"),
+                (.measured(units: 12.3454), "12\(decimalSeparator)345", "12"),
+                (.measured(units: 12.3456), "12\(decimalSeparator)346", "12")
+            ]
+            for (level, threeFractionDigits, wholeUnits) in cases {
+                XCTAssertEqual(level.formatted(locale: locale), "\(wholeUnits)\u{00a0}U", "\(identifier): \(level)")
+                XCTAssertEqual(level.formatted(locale: locale, includeUnit: false), wholeUnits, "\(identifier): \(level)")
+                XCTAssertEqual(level.formatted(locale: locale, maximumFractionDigits: 3), "\(threeFractionDigits)\u{00a0}U", "\(identifier): \(level)")
+            }
+        }
+    }
+
     var formatter: QuantityFormatter!
 
     func setFormatter(for unit: LoopUnit) {
