@@ -152,6 +152,16 @@ public protocol ExclusiveDeviceControl: DeviceConfigurationSharing {
     /// Whether taking control with this export and local state means finding the device first
     /// (the host may need to keep its screen or radio awake). Default: false.
     static func takeControlNeedsSearch(adopting configuration: SharedDeviceConfiguration, localState: [String: Any]?) -> Bool
+
+    /// Ends a device that has failed for good (`isInoperable`) and forgets it, as the kit's own
+    /// deactivation does: its last delivery is booked here. A controller away from the one that set
+    /// the device up can then still end it, and its alarm. Throws if the device did not confirm;
+    /// then nothing is forgotten.
+    func deactivateFailedDevice() async throws
+
+    /// Another controller ended the device and booked its last delivery: forget it, booking nothing.
+    /// Only a device this controller released.
+    func forgetDeviceDeactivatedElsewhere() async
 }
 
 public extension ExclusiveDeviceControl {
