@@ -76,53 +76,38 @@ public struct GlucoseRangePicker: View {
             body(availableWidth: availableWidth)
                 .frame(height: 216)
         case .independent:
-            centeredBody
-                .frame(height: 216)
-        }
-    }
-
-    private var centeredBody: some View {
-        GeometryReader { geometry in
-            HStack(spacing: 0) {
-                Spacer()
-                HStack(spacing: 0) {
-                    lowerBoundPicker
-                        .frame(width: geometry.size.width / 3)
-
-                    Text(separator)
-                        .foregroundColor(Color(.secondaryLabel))
-
-                    upperBoundPicker
-                        .frame(width: geometry.size.width / 3)
-                }
-                Spacer()
+            GeometryReader { geometry in
+                body(availableWidth: geometry.size.width)
             }
+            .frame(height: 216)
         }
     }
 
     private func body(availableWidth: CGFloat) -> some View {
-        HStack(spacing: 0) {
-            lowerBoundPicker
-                .frame(width: availableWidth / 3)
-                .overlay(
-                    Text(separator)
-                        .foregroundColor(Color(.secondaryLabel))
-                        .offset(x: spacing + separatorWidth),
-                    alignment: .trailing
-                )
-                .padding(.leading, usageContext == .independent ? unitLabelWidth : 0)
-                .padding(.trailing, spacing + separatorWidth + spacing)
-                .clipped()
-                .compositingGroup()
-                .accessibility(identifier: "min_glucose_picker")
+        HStack(spacing: 4) {
+            HStack(spacing: 4) {
+                lowerBoundPicker
+                    .clipped()
+                    .compositingGroup()
+                    .accessibility(identifier: "min_glucose_picker")
 
-            upperBoundPicker
-                .frame(width: availableWidth / 3)
-                .padding(.trailing, unitLabelWidth)
-                .clipped()
-                .compositingGroup()
-                .accessibility(identifier: "max_glucose_picker")
+                Text(separator)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: true, vertical: false)
+
+                upperBoundPicker
+                    .clipped()
+                    .compositingGroup()
+                    .accessibility(identifier: "max_glucose_picker")
+            }
+            // Keep the mathematical lower–upper ordering in right-to-left interfaces.
+            .environment(\.layoutDirection, .leftToRight)
+
+            Text(unit.shortLocalizedUnitString())
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: true, vertical: false)
         }
+        .frame(width: availableWidth)
     }
 
     private var lowerBoundPicker: some View {
@@ -141,32 +126,13 @@ public struct GlucoseRangePicker: View {
             value: $upperBound,
             unit: unit,
             guardrail: guardrail,
-            selectableValues: upperBoundRange.glucosePickerValues(unit: unit)
+            selectableValues: upperBoundRange.glucosePickerValues(unit: unit),
+            isUnitLabelVisible: false
         )
         .accessibility(identifier: "max_glucose_picker")
     }
 
     var separator: String { "–" }
-
-    var separatorWidth: CGFloat {
-        let attributedSeparator = NSAttributedString(
-            string: separator,
-            attributes: [.font: UIFont.preferredFont(forTextStyle: .body)]
-        )
-
-        return attributedSeparator.size().width
-    }
-
-    var spacing: CGFloat { 4 }
-
-    var unitLabelWidth: CGFloat {
-        let attributedUnitString = NSAttributedString(
-            string: unit.shortLocalizedUnitString(),
-            attributes: [.font: UIFont.preferredFont(forTextStyle: .body)]
-        )
-
-        return attributedUnitString.size().width
-    }
 
     var lowerBoundRange: ClosedRange<LoopQuantity> {
         let min = minValue.map { Swift.max(guardrail.absoluteBounds.lowerBound, $0) }
