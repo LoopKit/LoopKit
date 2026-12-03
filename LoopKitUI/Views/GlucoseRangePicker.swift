@@ -85,19 +85,23 @@ public struct GlucoseRangePicker: View {
 
     private func body(availableWidth: CGFloat) -> some View {
         HStack(spacing: 4) {
-            lowerBoundPicker
-                .clipped()
-                .compositingGroup()
-                .accessibility(identifier: "min_glucose_picker")
+            HStack(spacing: 4) {
+                lowerBoundPicker
+                    .clipped()
+                    .compositingGroup()
+                    .accessibility(identifier: "min_glucose_picker")
 
-            Text(separator)
-                .foregroundColor(.secondary)
-                .fixedSize(horizontal: true, vertical: false)
+                Text(separator)
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: true, vertical: false)
 
-            upperBoundPicker
-                .clipped()
-                .compositingGroup()
-                .accessibility(identifier: "max_glucose_picker")
+                upperBoundPicker
+                    .clipped()
+                    .compositingGroup()
+                    .accessibility(identifier: "max_glucose_picker")
+            }
+            // Keep the mathematical lower–upper ordering in right-to-left interfaces.
+            .environment(\.layoutDirection, .leftToRight)
 
             Text(unit.shortLocalizedUnitString())
                 .foregroundColor(.secondary)

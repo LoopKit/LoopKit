@@ -18,6 +18,7 @@ public struct QuantityPicker: View {
 
     private let selectableValues: [Double]
     private let formatter: NumberFormatter
+    private let accessibilityLabel: String?
 
     public init(
         value: Binding<LoopQuantity>,
@@ -25,6 +26,7 @@ public struct QuantityPicker: View {
         guardrail: Guardrail<LoopQuantity>,
         formatter: NumberFormatter? = nil,
         isUnitLabelVisible: Bool = true,
+        accessibilityLabel: String? = nil,
         guidanceColors: GuidanceColors = GuidanceColors()
     ) {
         let selectableValues = guardrail.allValues(forUnit: unit)
@@ -34,6 +36,7 @@ public struct QuantityPicker: View {
                   selectableValues: selectableValues,
                   formatter: formatter,
                   isUnitLabelVisible: isUnitLabelVisible,
+                  accessibilityLabel: accessibilityLabel,
                   guidanceColors: guidanceColors)
     }
 
@@ -44,6 +47,7 @@ public struct QuantityPicker: View {
         selectableValues: [Double],
         formatter: NumberFormatter? = nil,
         isUnitLabelVisible: Bool = true,
+        accessibilityLabel: String? = nil,
         guidanceColors: GuidanceColors
     ) {
         self.init(
@@ -52,6 +56,7 @@ public struct QuantityPicker: View {
             selectableValues: selectableValues.map { unit.roundForPicker(value: $0) },
             formatter: formatter,
             isUnitLabelVisible: isUnitLabelVisible,
+            accessibilityLabel: accessibilityLabel,
             colorForValue: { value in
                 let quantity = LoopQuantity(unit: unit, doubleValue: value)
                 return guardrail.color(for: quantity, guidanceColors: guidanceColors)
@@ -65,6 +70,7 @@ public struct QuantityPicker: View {
         selectableValues: [Double],
         formatter: NumberFormatter? = nil,
         isUnitLabelVisible: Bool = true,
+        accessibilityLabel: String? = nil,
         colorForValue: @escaping (_ value: Double) -> Color = { _ in .primary }
     ) {
         self._value = value
@@ -75,6 +81,7 @@ public struct QuantityPicker: View {
             return quantityFormatter.numberFormatter
         }()
         self.isUnitLabelVisible = isUnitLabelVisible
+        self.accessibilityLabel = accessibilityLabel
         self.colorForValue = colorForValue
     }
 
@@ -116,6 +123,7 @@ public struct QuantityPicker: View {
         ResizeablePicker(selection: selectedValue,
                          data: selectableValues,
                          formatter: { self.formatter.string(from: $0) ?? "\($0)" },
-                         colorer: colorForValue)
+                         colorer: colorForValue,
+                         accessibilityLabel: accessibilityLabel)
     }
 }

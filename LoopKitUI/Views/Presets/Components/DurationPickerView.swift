@@ -91,9 +91,9 @@ public struct DurationPickerView: View {
                     set: { hours.wrappedValue = Int($0.doubleValue(for: .hour)) }
                 ),
                 unit: .hour,
-                selectableValues: availableHours.map(Double.init)
+                selectableValues: availableHours.map(Double.init),
+                accessibilityLabel: LocalizedString("Hours", comment: "Accessibility label for the hours wheel in a duration picker")
             )
-            .accessibilityLabel(Text("Hours"))
 
             QuantityPicker(
                 value: Binding(
@@ -101,9 +101,9 @@ public struct DurationPickerView: View {
                     set: { minutes.wrappedValue = Int($0.doubleValue(for: .minute)) }
                 ),
                 unit: .minute,
-                selectableValues: availableMinutes.map(Double.init)
+                selectableValues: availableMinutes.map(Double.init),
+                accessibilityLabel: LocalizedString("Minutes", comment: "Accessibility label for the minutes wheel in a duration picker")
             )
-            .accessibilityLabel(Text("Minutes"))
         }
         .frame(height: 216)
         .padding(.horizontal)

@@ -35,7 +35,8 @@ public struct DurationWheelPicker: View {
         ResizeablePicker(
             selection: $duration,
             data: selectableDurations,
-            formatter: Self.localizedString(from:)
+            formatter: Self.localizedString(from:),
+            accessibilityLabel: LocalizedString("Duration", comment: "Accessibility label for the duration wheel")
         )
         .frame(maxWidth: .infinity)
     }
