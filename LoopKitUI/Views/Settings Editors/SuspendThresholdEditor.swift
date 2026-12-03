@@ -130,8 +130,7 @@ public struct SuspendThresholdEditor: View {
                             )
                         },
                         expandedContent: {
-                            // Prevent the picker from expanding the card's width on small devices
-                            picker.frame(maxWidth: 200)
+                            picker
                         }
                     )
                 }

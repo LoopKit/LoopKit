@@ -99,18 +99,14 @@ public struct FractionalQuantityPicker: View {
             body(availableWidth: availableWidth)
         case .independent:
             GeometryReader { geometry in
-                HStack {
-                    Spacer()
-                    self.body(availableWidth: geometry.size.width)
-                    Spacer()
-                }
+                self.body(availableWidth: geometry.size.width)
             }
             .frame(height: 216)
         }
     }
 
     func body(availableWidth: CGFloat) -> some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 4) {
             QuantityPicker(
                 value: $whole.withUnit(unit),
                 unit: unit,
@@ -119,31 +115,30 @@ public struct FractionalQuantityPicker: View {
                 isUnitLabelVisible: false,
                 colorForValue: colorForWhole
             )
-            .frame(width: availableWidth / 3)
-            .overlay(
-                Text(separator)
-                    .font(.title)
-                    .foregroundColor(Color(.secondaryLabel))
-                    .offset(x: spacing + separatorWidth),
-                alignment: .trailing
-            )
-            .padding(.leading, usageContext == .independent ? unitLabelWidth + spacing : 0)
-            .padding(.trailing, spacing + separatorWidth + spacing)
             .clipped()
             .compositingGroup()
+
+            Text(separator)
+                .font(.title)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: true, vertical: false)
 
             QuantityPicker(
                 value: $fraction.withUnit(unit),
                 unit: unit,
                 selectableValues: fractionalValuesByWhole[whole] ?? [0.0],
                 formatter: fractionalFormatter,
+                isUnitLabelVisible: false,
                 colorForValue: colorForFraction
             )
-            .frame(width: availableWidth / 3)
-            .padding(.trailing, spacing + unitLabelWidth)
             .clipped()
             .compositingGroup()
+
+            Text(unit.shortLocalizedUnitString())
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: true, vertical: false)
         }
+        .frame(width: availableWidth)
     }
 
     private func colorForWhole(_ whole: Double) -> Color {
@@ -173,26 +168,6 @@ public struct FractionalQuantityPicker: View {
     }
 
     var separator: String { "." }
-
-    var separatorWidth: CGFloat {
-        let attributedSeparator = NSAttributedString(
-            string: separator,
-            attributes: [.font: UIFont.preferredFont(forTextStyle: .title1)]
-        )
-
-        return attributedSeparator.size().width
-    }
-
-    var spacing: CGFloat { 4 }
-
-    var unitLabelWidth: CGFloat {
-        let attributedUnitString = NSAttributedString(
-            string: unit.shortLocalizedUnitString(),
-            attributes: [.font: UIFont.preferredFont(forTextStyle: .body)]
-        )
-
-        return attributedUnitString.size().width
-    }
 }
 
 fileprivate extension FloatingPoint {

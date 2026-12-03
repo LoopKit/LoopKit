@@ -50,6 +50,18 @@ struct ResizeablePicker<SelectionValue>: UIViewRepresentable where SelectionValu
         }
     }
 
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UIPickerView, context: Context) -> CGSize? {
+        // Give SwiftUI a content-based width so a wheel and its unit can be
+        // centered together. Compound editors can still propose less space.
+        let font = UIFont.preferredFont(forTextStyle: .title2)
+        let textWidth = data.reduce(CGFloat.zero) { width, value in
+            max(width, (formatter(value) as NSString).size(withAttributes: [.font: font]).width)
+        }
+        let horizontalPadding: CGFloat = 16
+        let width = (textWidth + 2 * horizontalPadding).rounded(.up)
+        return CGSize(width: min(proposal.width ?? width, width), height: uiView.intrinsicContentSize.height)
+    }
+
     class Coordinator: NSObject, UIPickerViewDataSource, UIPickerViewDelegate {
         private var picker: ResizeablePicker
         private var data: [SelectionValue]
