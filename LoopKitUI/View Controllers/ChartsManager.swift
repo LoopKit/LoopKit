@@ -29,14 +29,14 @@ open class ChartsManager {
         colors: ChartColorPalette,
         settings: ChartSettings,
         axisLabelFont: UIFont = .systemFont(ofSize: 14), // caption1, but hard-coded until axis can scale with type preference
+        labelsWidthY: CGFloat = 30,
         charts: [ChartProviding],
         traitCollection: UITraitCollection
     ) {
         self.colors = colors
         self.chartSettings = settings
         self.charts = charts
-        // Keep every chart in a manager aligned while allowing signed carb-effect labels to fit.
-        self.labelsWidthY = charts.contains { $0 is CarbEffectChart } ? 50 : 30
+        self.labelsWidthY = labelsWidthY
         self.traitCollection = traitCollection
         self.chartsCache = Array(repeating: nil, count: charts.count)
 

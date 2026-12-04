@@ -164,9 +164,9 @@ extension ChartAxisValuesStaticGeneratorTests {
 final class ChartsManagerLabelWidthTests: XCTestCase {
     private let colors = ChartColorPalette(axisLine: .clear, axisLabel: .gray, grid: .gray, presetTint: .gray, glucoseTint: .gray, insulinTint: .gray, carbTint: .gray)
 
-    func testCarbEffectChartReservesSpaceForSignedFractionalLabels() {
+    func testConfiguredWidthReservesSpaceForSignedFractionalLabels() {
         let font = UIFont.systemFont(ofSize: 14)
-        let manager = ChartsManager(colors: colors, settings: ChartSettings(), charts: [CarbEffectChart()], traitCollection: UITraitCollection())
+        let manager = ChartsManager(colors: colors, settings: ChartSettings(), labelsWidthY: 50, charts: [CarbEffectChart()], traitCollection: UITraitCollection())
         let labelWidth = manager.fixedHorizontalMargin - ChartSettings().labelsToAxisSpacingY
         for locale in ["en_US", "de_DE"] {
             let formatter = NumberFormatter()
@@ -185,7 +185,7 @@ final class ChartsManagerLabelWidthTests: XCTestCase {
         glucose.glucoseDisplayRange = LoopQuantity(unit: .milligramsPerDeciliter, doubleValue: 60)...LoopQuantity(unit: .milligramsPerDeciliter, doubleValue: 200)
         var settings = ChartSettings()
         settings.axisTitleLabelsToLabelsSpacing = 0
-        let manager = ChartsManager(colors: colors, settings: settings, charts: [glucose, IOBChart(), LegacyDoseChart(), CarbEffectChart()], traitCollection: UITraitCollection())
+        let manager = ChartsManager(colors: colors, settings: settings, labelsWidthY: 50, charts: [glucose, IOBChart(), LegacyDoseChart(), CarbEffectChart()], traitCollection: UITraitCollection())
         manager.prerender()
         let frame = CGRect(x: 0, y: 0, width: 402, height: 150)
         let charts = (0..<4).compactMap { manager.chart(atIndex: $0, frame: frame) }
@@ -197,10 +197,10 @@ final class ChartsManagerLabelWidthTests: XCTestCase {
         }
     }
 
-    func testCarbEffectMarginIsUsedForAvailableTimeRange() {
+    func testConfiguredMarginIsUsedForAvailableTimeRange() {
         var settings = ChartSettings()
         settings.trailing = 8
-        let carbManager = ChartsManager(colors: colors, settings: settings, charts: [CarbEffectChart()], traitCollection: UITraitCollection())
+        let carbManager = ChartsManager(colors: colors, settings: settings, labelsWidthY: 50, charts: [CarbEffectChart()], traitCollection: UITraitCollection())
         let otherManager = ChartsManager(colors: colors, settings: settings, charts: [IOBChart()], traitCollection: UITraitCollection())
         func hours(_ width: CGFloat, _ manager: ChartsManager) -> Int {
             Int(floor((width - manager.fixedHorizontalMargin) / 75))
@@ -211,8 +211,10 @@ final class ChartsManagerLabelWidthTests: XCTestCase {
         XCTAssertEqual(hours(874, otherManager), 11)
     }
 
-    func testManagerWithoutCarbEffectChartKeepsExistingMargin() {
-        let manager = ChartsManager(colors: colors, settings: ChartSettings(), charts: [IOBChart()], traitCollection: UITraitCollection())
-        XCTAssertEqual(manager.fixedHorizontalMargin, 35)
+    func testDefaultWidthIsIndependentOfChartType() {
+        for charts: [ChartProviding] in [[IOBChart()], [CarbEffectChart()]] {
+            let manager = ChartsManager(colors: colors, settings: ChartSettings(), charts: charts, traitCollection: UITraitCollection())
+            XCTAssertEqual(manager.fixedHorizontalMargin, 35)
+        }
     }
 }
