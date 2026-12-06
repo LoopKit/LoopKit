@@ -420,7 +420,7 @@ public protocol TherapyProfileDelegate: AnyObject {
     func activateTherapyProfile(named name: String, expectedFingerprint: String?, trigger: TherapyProfileSwitchTrigger) async throws
 
     /// Activates as above and keeps `request`, the remote command that asked for it, with the switch.
-    func activateTherapyProfile(named name: String, expectedFingerprint: String?, trigger: TherapyProfileSwitchTrigger, request: DoseMetadata.RemoteRequest?) async throws
+    func activateTherapyProfile(named name: String, expectedFingerprint: String?, trigger: TherapyProfileSwitchTrigger, request: RemoteRequest?) async throws
 
     /// Creates the profile when `originalName` is nil, else updates (and with a new name, renames) that profile.
     /// Scheduled switches follow a rename.
@@ -439,7 +439,7 @@ public protocol TherapyProfileDelegate: AnyObject {
 }
 
 public extension TherapyProfileDelegate {
-    func activateTherapyProfile(named name: String, expectedFingerprint: String?, trigger: TherapyProfileSwitchTrigger, request: DoseMetadata.RemoteRequest?) async throws {
+    func activateTherapyProfile(named name: String, expectedFingerprint: String?, trigger: TherapyProfileSwitchTrigger, request: RemoteRequest?) async throws {
         try await activateTherapyProfile(named: name, expectedFingerprint: expectedFingerprint, trigger: trigger)
     }
 

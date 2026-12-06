@@ -14,7 +14,7 @@ public protocol RemoteActionDelegate: AnyObject {
     func deliverRemoteCarbs(amountInGrams: Double, absorptionTime: TimeInterval?, foodType: String?, startDate: Date?) async throws
     func deliverRemoteBolus(amountInUnits: Double, decisionId: UUID?) async throws
     /// Delivers a bolus for a remote command; the request is kept in the dose's metadata.
-    func deliverRemoteBolus(amountInUnits: Double, decisionId: UUID?, request: DoseMetadata.RemoteRequest?) async throws
+    func deliverRemoteBolus(amountInUnits: Double, decisionId: UUID?, request: RemoteRequest?) async throws
 
     /// The remote actions this app performs. A service can upload this so a caregiver's app offers only these.
     var supportedRemoteActions: Set<RemoteActionKind> { get }
@@ -25,18 +25,18 @@ public protocol RemoteActionDelegate: AnyObject {
     // caregiver's app sends back the value it was shown. `request` says who sent the command.
 
     /// Activates the profile named `name` when it matches `expectedFingerprint`.
-    func switchRemoteTherapyProfile(name: String, expectedFingerprint: String, request: DoseMetadata.RemoteRequest?) async throws
+    func switchRemoteTherapyProfile(name: String, expectedFingerprint: String, request: RemoteRequest?) async throws
     /// Creates `profile` when `originalName` is nil, else updates that profile. An update requires an
     /// `expectedFingerprint` and throws `TherapyProfileError.fingerprintRequired` without one.
-    func saveRemoteTherapyProfile(_ profile: TherapyProfile, originalName: String?, expectedFingerprint: String?, request: DoseMetadata.RemoteRequest?) async throws
+    func saveRemoteTherapyProfile(_ profile: TherapyProfile, originalName: String?, expectedFingerprint: String?, request: RemoteRequest?) async throws
     /// Deletes the profile named `name` when it matches `expectedFingerprint`.
-    func deleteRemoteTherapyProfile(name: String, expectedFingerprint: String, request: DoseMetadata.RemoteRequest?) async throws
+    func deleteRemoteTherapyProfile(name: String, expectedFingerprint: String, request: RemoteRequest?) async throws
     /// Replaces the scheduled profile switches when the current list matches `expectedFingerprint`.
-    func saveRemoteScheduledProfileSwitches(_ entries: [ScheduledProfileSwitch], expectedFingerprint: String, request: DoseMetadata.RemoteRequest?) async throws
+    func saveRemoteScheduledProfileSwitches(_ entries: [ScheduledProfileSwitch], expectedFingerprint: String, request: RemoteRequest?) async throws
 }
 
 extension RemoteActionDelegate {
-    public func deliverRemoteBolus(amountInUnits: Double, decisionId: UUID?, request: DoseMetadata.RemoteRequest?) async throws {
+    public func deliverRemoteBolus(amountInUnits: Double, decisionId: UUID?, request: RemoteRequest?) async throws {
         try await deliverRemoteBolus(amountInUnits: amountInUnits, decisionId: decisionId)
     }
 
@@ -44,19 +44,19 @@ extension RemoteActionDelegate {
         [.override, .cancelOverride, .carbs, .bolus]
     }
 
-    public func switchRemoteTherapyProfile(name: String, expectedFingerprint: String, request: DoseMetadata.RemoteRequest?) async throws {
+    public func switchRemoteTherapyProfile(name: String, expectedFingerprint: String, request: RemoteRequest?) async throws {
         throw RemoteActionUnsupportedError()
     }
 
-    public func saveRemoteTherapyProfile(_ profile: TherapyProfile, originalName: String?, expectedFingerprint: String?, request: DoseMetadata.RemoteRequest?) async throws {
+    public func saveRemoteTherapyProfile(_ profile: TherapyProfile, originalName: String?, expectedFingerprint: String?, request: RemoteRequest?) async throws {
         throw RemoteActionUnsupportedError()
     }
 
-    public func deleteRemoteTherapyProfile(name: String, expectedFingerprint: String, request: DoseMetadata.RemoteRequest?) async throws {
+    public func deleteRemoteTherapyProfile(name: String, expectedFingerprint: String, request: RemoteRequest?) async throws {
         throw RemoteActionUnsupportedError()
     }
 
-    public func saveRemoteScheduledProfileSwitches(_ entries: [ScheduledProfileSwitch], expectedFingerprint: String, request: DoseMetadata.RemoteRequest?) async throws {
+    public func saveRemoteScheduledProfileSwitches(_ entries: [ScheduledProfileSwitch], expectedFingerprint: String, request: RemoteRequest?) async throws {
         throw RemoteActionUnsupportedError()
     }
 }

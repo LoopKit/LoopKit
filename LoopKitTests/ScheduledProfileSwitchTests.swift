@@ -180,7 +180,7 @@ final class ScheduledProfileSwitchTests: XCTestCase {
     func testStoredSettingsKeepTheRemoteRequestOfTheSwitch() throws {
         var original = storedSettingsWithSwitches
         original.activeProfileSwitchTrigger = .remote
-        original.activeProfileSwitchRequest = DoseMetadata.RemoteRequest(serviceIdentifier: "NightscoutService", requester: "Mom", requestedAt: Date(timeIntervalSince1970: 1_700_000_050))
+        original.activeProfileSwitchRequest = RemoteRequest(serviceIdentifier: "NightscoutService", requester: "Mom", requestedAt: Date(timeIntervalSince1970: 1_700_000_050))
         let decoded = try PropertyListDecoder().decode(StoredSettings.self, from: PropertyListEncoder().encode(original))
         XCTAssertEqual(decoded.activeProfileSwitchRequest?.requester, "Mom")
         XCTAssertEqual(decoded, original)
