@@ -266,6 +266,20 @@ final class TemporaryScheduleOverrideHistoryTests: XCTestCase {
         XCTAssertEqual(TimeInterval(hours: 2), overrides[0].duration.timeInterval, accuracy: 1)
     }
 
+    func testQueryWithReturnedAnchorSkipsUnchangedOverrides() {
+        recordOverride(beginningAt: .hours(2), duration: .finite(.hours(1)), insulinNeedsScaleFactor: 1.5)
+
+        var (overrides, _, newAnchor) = history.queryByAnchor(nil)
+        XCTAssertEqual(1, overrides.count)
+
+        (overrides, _, newAnchor) = history.queryByAnchor(newAnchor)
+        XCTAssertEqual(0, overrides.count)
+
+        recordOverride(beginningAt: .hours(4), duration: .finite(.hours(1)), insulinNeedsScaleFactor: 1.5)
+        (overrides, _, _) = history.queryByAnchor(newAnchor)
+        XCTAssertEqual(1, overrides.count)
+    }
+
     func testQueryOfDeletedOverrides() {
         var (overrides, deletedOverrides, newAnchor) = history.queryByAnchor(nil)
         
