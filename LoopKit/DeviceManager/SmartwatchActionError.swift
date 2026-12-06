@@ -31,7 +31,7 @@ public enum SmartwatchActionError: Error, Equatable {
     case unknownPreset
     /// A bolus is still being delivered; its result follows. Not a failure.
     case inProgress
-    /// One of the host's own checks refused it (for example Trio's max IOB). The
+    /// One of the host's own checks refused it (for example a maximum it applies). The
     /// reason is also in the host's log.
     case refusedByHost(String)
     /// The pump was asked for a bolus and didn't accept it, including uncertain

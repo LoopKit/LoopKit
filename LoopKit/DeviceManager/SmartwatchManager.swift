@@ -46,8 +46,8 @@ public struct SmartwatchLoopState {
     public var carbsOnBoard: CarbValue?
 
     /// The forecasts from the last loop run, one curve per forecast the host's
-    /// algorithm makes: Loop has one, Trio up to four (oref's IOB, ZT, COB and UAM,
-    /// as many as it computed). Each curve is a normal forecast, one value per
+    /// algorithm makes: Loop has one; a host whose algorithm makes several (one per
+    /// scenario it models) passes each it computed. Each curve is a normal forecast, one value per
     /// time, ascending, reaching at most `forecastHorizon` past its first value.
     /// A watch draws a cone as the per-time minimum and maximum across the curves
     /// (cut where the shortest ends; one curve gives its line), or the curves as
@@ -64,7 +64,7 @@ public struct SmartwatchLoopState {
 
     /// Where the algorithm expects glucose to end up. Loop reports the end of its
     /// whole forecast, not cut at `forecastHorizon`; a host whose algorithm
-    /// computes its own (Trio's eventual BG) reports that.
+    /// computes an eventual glucose of its own reports that.
     public var eventualGlucose: LoopQuantity?
 
     /// The algorithm's sensitivity ratio (1 = no adjustment), for hosts that have one.
@@ -97,10 +97,9 @@ public struct SmartwatchLoopState {
 ///   its glucose ring red for a low and amber for a high, without thresholds of
 ///   its own (they would drift from the host's alert settings).
 /// - The alert identifier can't tell it reliably: every host names its alerts
-///   differently. Loop uses `GlucoseAlertManager.glucose.low`, Trio
-///   `Trio.glucose.low.<UUID>` and calls its predicted low `forecastedLow`. A
-///   plugin matching such strings works with one host and silently does nothing
-///   with another.
+///   differently (Loop's low is `GlucoseAlertManager.glucose.low`; another host
+///   may add a profile id or name a predicted low otherwise). A plugin matching
+///   such strings works with one host and silently does nothing with another.
 /// - The interruption level can't either: low and high are both time-sensitive,
 ///   and urgent low is critical only in builds with the critical-alerts
 ///   entitlement.
@@ -119,7 +118,7 @@ public enum SmartwatchGlucoseAlertType: String, Equatable, Sendable {
 /// The host side of a watch plugin: what the plugin reads from and asks of the host.
 ///
 /// **Who implements it:** the host app, in an object of its own for the watch
-/// (Loop's `SmartwatchManagerHost`, Trio's `SmartwatchHost`), so it knows which
+/// (Loop's `SmartwatchManagerHost`), so it knows which
 /// manager an alert came from. The host sets it as `smartwatchManagerDelegate`
 /// right after it creates or restores the manager, then calls
 /// `hostDataDidChange(.all)`.
@@ -200,19 +199,19 @@ public protocol SmartwatchManagerDelegate: DeviceManagerDelegate {
     /// and `hostDidRetractAlert`. A watch deciding by itself would alarm when the
     /// host doesn't, or stay quiet when it does.
     ///
-    /// Loop returns the low and high of its active glucose alert profile; Trio the
-    /// low and high its statistics and home screen use. A host returns `nil`
-    /// unless low is below high.
+    /// Loop returns the low and high of its active glucose alert profile; another
+    /// host returns the low and high it shows glucose against. A host returns
+    /// `nil` unless low is below high.
     func smartwatchManagerGlucoseDisplayLimits(_ manager: SmartwatchManager) async -> ClosedRange<LoopQuantity>?
 
-    /// The user's override presets (Loop's presets, Trio's overrides).
+    /// The user's override presets (Loop's presets).
     func smartwatchManagerOverridePresets(_ manager: SmartwatchManager) async -> [TemporaryPreset]
 
     /// The override running now; `nil` while none is. One started from a preset
     /// has the context `.preset(preset)`, so a watch can mark that preset as running.
     func smartwatchManagerActiveOverride(_ manager: SmartwatchManager) async -> TemporaryScheduleOverride?
 
-    /// The user's temp target presets, for hosts that have temp targets (Trio):
+    /// The user's temp target presets, for hosts that have temp targets:
     /// presets whose settings set only a target range. `nil` (the default) for a
     /// host without temp targets; empty for one whose user has no presets.
     func smartwatchManagerTempTargetPresets(_ manager: SmartwatchManager) async -> [TemporaryPreset]?
@@ -235,7 +234,7 @@ public protocol SmartwatchManagerDelegate: DeviceManagerDelegate {
 
     /// The host's fast, medium and slow carb absorption times, for a watch that
     /// lets the user pick one. `nil` (the default) for a host whose carb model has
-    /// no per-entry absorption time (Trio): a watch then shouldn't ask for one.
+    /// no per-entry absorption time: a watch then shouldn't ask for one.
     func smartwatchManagerDefaultCarbAbsorptionTimes(_ manager: SmartwatchManager) async -> (fast: TimeInterval, medium: TimeInterval, slow: TimeInterval)?
 
     /// What the host would recommend now, with `grams` of carbs added (0 for none).
@@ -251,8 +250,8 @@ public protocol SmartwatchManagerDelegate: DeviceManagerDelegate {
     /// Delivers a bolus.
     ///
     /// **Call it** once per bolus the user confirmed on the watch and the plugin's
-    /// own checks passed. The host applies its own limits (Loop: maximum bolus;
-    /// Trio: maximum bolus and maximum IOB), rounds to a supported volume and
+    /// own checks passed. The host applies the limits it applies to any bolus
+    /// request (Loop: maximum bolus), rounds to a supported volume and
     /// delivers. Only the host's current watch manager may bolus.
     ///
     /// - Returns: The units, once the pump accepted the bolus. It may still be
@@ -383,8 +382,8 @@ public protocol SmartwatchManager: DeviceManager {
     /// A host alert fired and may show on the watch.
     ///
     /// **Called** on the main actor each time the host issues or repeats an alert
-    /// it forwards to watches (Loop and Trio forward their glucose alerts and
-    /// follow their own mute). Use `glucoseAlertType` rather than the identifier
+    /// it forwards to watches (Loop forwards its glucose alerts and follows its
+    /// own mute). Use `glucoseAlertType` rather than the identifier
     /// to tell which glucose alert it is. This is a watch's only source of glucose
     /// alarms. Defaults to ignoring it.
     @MainActor
