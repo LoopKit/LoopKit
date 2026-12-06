@@ -85,40 +85,27 @@ public struct DurationPickerView: View {
 
     var picker: some View {
         HStack(spacing: 16) {
-            HStack(spacing: 8) {
-                Picker("Hours", selection: hours) {
-                    ForEach(availableHours, id: \.self) { hour in
-                        Text("\(hour)")
-                            .tag(hour)
-                    }
-                }
-                .pickerStyle(.wheel)
-                .frame(width: 60)
-                .clipped()
-                .disabled(isIndefinite.wrappedValue)
-                .opacity(isIndefinite.wrappedValue ? 0.5 : 1)
+            QuantityPicker(
+                value: Binding(
+                    get: { LoopQuantity(unit: .hour, doubleValue: Double(hours.wrappedValue)) },
+                    set: { hours.wrappedValue = Int($0.doubleValue(for: .hour)) }
+                ),
+                unit: .hour,
+                selectableValues: availableHours.map(Double.init),
+                accessibilityLabel: LocalizedString("Hours", comment: "Accessibility label for the hours wheel in a duration picker")
+            )
 
-                Text("hour")
-                    .foregroundColor(isIndefinite.wrappedValue ? .gray.opacity(0.5) : .gray)
-            }
-
-            HStack(spacing: 8) {
-                Picker("Minutes", selection: minutes) {
-                    ForEach(availableMinutes, id: \.self) { minute in
-                        Text("\(minute)")
-                            .tag(minute)
-                    }
-                }
-                .pickerStyle(.wheel)
-                .frame(width: 60)
-                .clipped()
-                .disabled(isIndefinite.wrappedValue)
-                .opacity(isIndefinite.wrappedValue ? 0.5 : 1)
-
-                Text("min")
-                    .foregroundColor(isIndefinite.wrappedValue ? .gray.opacity(0.5) : .gray)
-            }
+            QuantityPicker(
+                value: Binding(
+                    get: { LoopQuantity(unit: .minute, doubleValue: Double(minutes.wrappedValue)) },
+                    set: { minutes.wrappedValue = Int($0.doubleValue(for: .minute)) }
+                ),
+                unit: .minute,
+                selectableValues: availableMinutes.map(Double.init),
+                accessibilityLabel: LocalizedString("Minutes", comment: "Accessibility label for the minutes wheel in a duration picker")
+            )
         }
+        .frame(height: 216)
         .padding(.horizontal)
         .onChange(of: hours.wrappedValue) { _, _ in
             enforceConstraints()

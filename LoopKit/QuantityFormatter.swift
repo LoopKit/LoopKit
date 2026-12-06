@@ -259,7 +259,15 @@ public extension LoopUnit {
     }
     
     // Short localized unit string with unlocalized fallback
-    func shortLocalizedUnitString(avoidLineBreaking: Bool = true) -> String {
+    func shortLocalizedUnitString(avoidLineBreaking: Bool = true, locale: Locale = .current) -> String {
+        if self == .hour || self == .minute {
+            let formatter = MeasurementFormatter()
+            formatter.locale = locale
+            formatter.unitStyle = .short
+            let unit = self == .hour ? UnitDuration.hours : UnitDuration.minutes
+            return formatter.string(from: unit).avoidLineBreaking(enabled: avoidLineBreaking)
+        }
+
         return localizedUnitString(in: .short, avoidLineBreaking: avoidLineBreaking) ??
             unitString.avoidLineBreaking(enabled: avoidLineBreaking)
     }
