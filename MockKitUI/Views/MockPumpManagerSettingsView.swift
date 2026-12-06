@@ -426,20 +426,12 @@ private struct ManualTempBasalEntryView: View {
         return f
     }()
 
-    private static let durationFormatter: QuantityFormatter = {
-        let f = QuantityFormatter(for: .hour)
-        f.numberFormatter.minimumFractionDigits = 1
-        f.numberFormatter.maximumFractionDigits = 1
-        f.unitStyle = .long
-        return f
-    }()
-
     private func formatRate(_ rate: Double) -> String {
         Self.rateFormatter.string(from: LoopQuantity(unit: .internationalUnitsPerHour, doubleValue: rate)) ?? ""
     }
 
     private func formatDuration(_ duration: TimeInterval) -> String {
-        Self.durationFormatter.string(from: LoopQuantity(unit: .hour, doubleValue: duration.hours)) ?? ""
+        DurationWheelPicker.localizedString(from: duration)
     }
 
     var body: some View {
@@ -452,21 +444,20 @@ private struct ManualTempBasalEntryView: View {
                         Text(String(format: LocalizedString("%1$@ for %2$@", comment: "Summary string for temporary basal rate configuration page"), formatRate(rateEntered), formatDuration(durationEntered)))
                     }
                     HStack {
-                        Picker(selection: $rateEntered) {
-                            ForEach(allowedRates, id: \.self) { value in
-                                Text(formatRate(value))
-                            }
-                        } label: { EmptyView() }
-                            .pickerStyle(.wheel)
+                        QuantityPicker(
+                            value: $rateEntered.withUnit(.internationalUnitsPerHour),
+                            unit: .internationalUnitsPerHour,
+                            selectableValues: allowedRates,
+                            formatter: Self.rateFormatter.numberFormatter,
+                            accessibilityLabel: LocalizedString("Rate", comment: "Label text for basal rate summary")
+                        )
 
-                        Picker(selection: $durationEntered) {
-                            ForEach(supportedDurations, id: \.self) { value in
-                                Text(formatDuration(value))
-                            }
-                        } label: { EmptyView() }
-                            .pickerStyle(.wheel)
+                        DurationWheelPicker(
+                            duration: $durationEntered,
+                            selectableDurations: supportedDurations
+                        )
                     }
-                    .frame(maxHeight: 162.0)
+                    .frame(height: 216)
 
                     Section {
                         Text(LocalizedString("Your insulin delivery will not be automatically adjusted until the temporary basal rate finishes or is canceled.", comment: "Description text on manual temp basal action sheet"))
