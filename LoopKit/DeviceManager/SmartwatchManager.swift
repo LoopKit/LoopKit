@@ -24,6 +24,9 @@ public struct SmartwatchHostDataChange: OptionSet, Sendable {
     public static let presets = SmartwatchHostDataChange(rawValue: 1 << 2)
     /// A setting a watch may show or check changed: display unit, glucose display
     /// limits, maximum bolus or carb entry, schedules, the pump's bolus volumes.
+    /// A switch of the active therapy profile, by the user or on its schedule
+    /// (`ScheduledProfileSwitch`), is one: it changes the basal rate, insulin
+    /// sensitivity and correction range a watch reads.
     public static let settings = SmartwatchHostDataChange(rawValue: 1 << 3)
     /// The host's alert mute started, changed or ended.
     public static let alertMute = SmartwatchHostDataChange(rawValue: 1 << 4)
