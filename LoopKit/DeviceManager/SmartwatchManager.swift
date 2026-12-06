@@ -263,7 +263,15 @@ public protocol SmartwatchManagerDelegate: DeviceManagerDelegate {
     ///   means nothing was sent to the pump: `.exceedsMaximum` or
     ///   `.refusedByHost` for the host's limits, `.inProgress` while another
     ///   bolus is being delivered.
-    func smartwatchManager(_ manager: SmartwatchManager, deliverBolus units: Double) async throws -> Double
+    /// - Parameter request: The watch request the bolus is for, so a dose in the
+    ///   host's history can be traced back to it in the plugin's log; `nil` when
+    ///   the plugin has none. `serviceIdentifier` is the plugin's
+    ///   `pluginIdentifier` (the host sets it if it differs), `requestId` the
+    ///   plugin's own id for the request as it appears in its log, `requestedAt`
+    ///   when the user confirmed it on the watch, and `requester` the watch's
+    ///   name. The host keeps it with the dose, as for a remote command
+    ///   (`DoseMetadata.remoteRequest`).
+    func smartwatchManager(_ manager: SmartwatchManager, deliverBolus units: Double, request: DoseMetadata.RemoteRequest?) async throws -> Double
 
     /// Adds a carb entry dated `date`.
     ///
@@ -271,10 +279,14 @@ public protocol SmartwatchManagerDelegate: DeviceManagerDelegate {
     /// applies its own maximum carb entry. For a meal bolus, add the carbs first,
     /// then ask for the recommendation again.
     ///
-    /// - Parameter absorptionTime: `nil` for the host's default.
+    /// - Parameters:
+    ///   - absorptionTime: `nil` for the host's default.
+    ///   - request: The watch request the entry is for, filled as for
+    ///     `deliverBolus`. The host keeps it with the entry where it can, and logs
+    ///     it otherwise.
     /// - Returns: The grams added.
     /// - Throws: `SmartwatchActionError`.
-    func smartwatchManager(_ manager: SmartwatchManager, addCarbEntry grams: Double, absorptionTime: TimeInterval?, date: Date) async throws -> Double
+    func smartwatchManager(_ manager: SmartwatchManager, addCarbEntry grams: Double, absorptionTime: TimeInterval?, date: Date, request: DoseMetadata.RemoteRequest?) async throws -> Double
 
     /// Starts the override preset with this `TemporaryPreset.id`, replacing any
     /// running one, or ends the running one when `presetID` is `nil`. Ending when
@@ -311,11 +323,11 @@ public extension SmartwatchManagerDelegate {
         throw SmartwatchActionError.notAllowed
     }
 
-    func smartwatchManager(_ manager: SmartwatchManager, deliverBolus units: Double) async throws -> Double {
+    func smartwatchManager(_ manager: SmartwatchManager, deliverBolus units: Double, request: DoseMetadata.RemoteRequest?) async throws -> Double {
         throw SmartwatchActionError.notAllowed
     }
 
-    func smartwatchManager(_ manager: SmartwatchManager, addCarbEntry grams: Double, absorptionTime: TimeInterval?, date: Date) async throws -> Double {
+    func smartwatchManager(_ manager: SmartwatchManager, addCarbEntry grams: Double, absorptionTime: TimeInterval?, date: Date, request: DoseMetadata.RemoteRequest?) async throws -> Double {
         throw SmartwatchActionError.notAllowed
     }
 
