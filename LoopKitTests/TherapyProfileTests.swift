@@ -397,6 +397,47 @@ final class TherapyProfileTests: XCTestCase {
         XCTAssertFalse(profile("Sport", basal: [(0, 0.9)]).matches(fingerprint: "3e603478d512da04"))
     }
 
+    func testStoredSettingsCarryThePumpLimitsProfilesAreCheckedAgainst() throws {
+        var settings = StoredSettings(maximumBasalRatePerHour: 3.0,
+                                      suspendThreshold: GlucoseThreshold(unit: .milligramsPerDeciliter, value: 75),
+                                      bloodGlucoseUnit: .milligramsPerDeciliter,
+                                      pumpSupportedBasalRates: supportedBasalRates,
+                                      pumpMaximumBasalScheduleEntryCount: 24)
+        let decoded = try PropertyListDecoder().decode(StoredSettings.self, from: PropertyListEncoder().encode(settings))
+        XCTAssertEqual(decoded, settings)
+        let validator = try XCTUnwrap(decoded.therapyProfileValidator)
+        XCTAssertEqual(validator.editLimits(unit: .milligramsPerDeciliter), self.validator.editLimits(unit: .milligramsPerDeciliter))
+
+        settings.pumpSupportedBasalRates = nil
+        XCTAssertNil(settings.therapyProfileValidator)
+    }
+
+    // MARK: Edit limits
+
+    func testEditLimitsInMilligramsPerDeciliter() throws {
+        let limits = try XCTUnwrap(validator.editLimits(unit: .milligramsPerDeciliter))
+        XCTAssertEqual(limits.maximumBasalRatePerHour, 3.0)
+        XCTAssertEqual(limits.basalRates.first, 0.05)
+        XCTAssertEqual(limits.basalRates.last, 3.0)
+        XCTAssertEqual(limits.target.bounds, 87...180)
+        XCTAssertEqual(limits.target.step, 5)
+        XCTAssertEqual(limits.carbRatio.bounds, 2...150)
+        XCTAssertEqual(limits.carbRatio.recommended, 4...28)
+        XCTAssertEqual(limits.sensitivity.bounds, 10...500)
+        XCTAssertEqual(limits.sensitivity.recommended, 16...399)
+        XCTAssertEqual(limits.maximumScheduleEntryCount, 48)
+        XCTAssertEqual(limits.segmentInterval, 1800)
+    }
+
+    func testEditLimitsInMillimolesPerLiterMatchTheGuardrailPickers() throws {
+        let limits = try XCTUnwrap(validator.editLimits(unit: .millimolesPerLiter))
+        XCTAssertEqual(limits.target.step, 0.1)
+        XCTAssertEqual(limits.target.bounds.lowerBound, 4.8, accuracy: 0.0001)
+        XCTAssertEqual(limits.target.bounds.upperBound, 10.0, accuracy: 0.0001)
+        XCTAssertEqual(limits.sensitivity.bounds.upperBound, 27.8, accuracy: 0.0001)
+        XCTAssertNoThrow(try validator.validate(profile("x", target: [(0, limits.target.bounds.lowerBound, limits.target.bounds.upperBound)], sensitivity: [(0, limits.sensitivity.bounds.lowerBound)], unit: .millimolesPerLiter)))
+    }
+
     // MARK: Editors and validator agree
 
     private let offGridThreshold = GlucoseThreshold(unit: .milligramsPerDeciliter, value: 89)
@@ -410,6 +451,7 @@ final class TherapyProfileTests: XCTestCase {
         }
         assertRejects(profile("x", basal: [(0, 0)])) { $0 == .unsupportedBasalRate(0) }
         assertRejects(profile("x", basal: [(0, 3.05)])) { $0 == .basalRateAboveMaximum(3.05) }
+        XCTAssertEqual(try XCTUnwrap(validator.editLimits(unit: .milligramsPerDeciliter)).basalRates, editorRates)
     }
 
     func testCorrectionRangeBoundsAreThoseOfThePickers() throws {
@@ -429,6 +471,16 @@ final class TherapyProfileTests: XCTestCase {
                 XCTAssertTrue(accepts(lowerValues.first!, lowerValues.first!), label)
                 XCTAssertFalse(accepts(lowerValues.first! - step, upperValues.last!), label)
                 XCTAssertFalse(accepts(lowerValues.first!, upperValues.last! + step), label)
+                let limits = try XCTUnwrap(validator.editLimits(unit: unit))
+                XCTAssertEqual(limits.target.step, step, label)
+                XCTAssertEqual(limits.target.bounds.lowerBound, lowerValues.first!, accuracy: 0.0001, label)
+                XCTAssertEqual(limits.target.bounds.upperBound, upperValues.last!, accuracy: 0.0001, label)
+                // The bounds and the multiples of the step between them are the values the editor offers.
+                let lower = limits.target.bounds.lowerBound, upper = limits.target.bounds.upperBound
+                let offered = ([lower] + stride(from: (lower / step).rounded(.up) * step, through: upper + 0.0001, by: step).map { $0 } + [upper])
+                for value in offered {
+                    XCTAssertTrue(lowerValues.contains { abs($0 - value) < 0.0001 }, "\(label) offered \(value)")
+                }
             }
         }
     }
@@ -486,6 +538,13 @@ final class TherapyProfileTests: XCTestCase {
         XCTAssertNoThrow(try validator.validate(profile("x", basal: [(0, 3.0)])))
     }
 
+    func testEditLimitsPublishAMaximumBasalRateThatAllowsTheTopRate() throws {
+        let validator = TherapyProfileValidator(supportedBasalRates: supportedBasalRates, maximumBasalRatePerHour: 3.0.nextDown, maximumBasalScheduleEntryCount: nil, suspendThreshold: nil)
+        let limits = try XCTUnwrap(validator.editLimits(unit: .milligramsPerDeciliter))
+        XCTAssertEqual(limits.basalRates.last, 3.0)
+        XCTAssertGreaterThanOrEqual(limits.maximumBasalRatePerHour, try XCTUnwrap(limits.basalRates.last))
+    }
+
     func testSafetyLimitAboveTheCorrectionRangeGuardrailRejectsEveryCorrectionRange() {
         // A glucose safety limit of 75 read as mmol/L is far above the correction range guardrail.
         let threshold = GlucoseThreshold(unit: .millimolesPerLiter, value: 75)
@@ -497,6 +556,13 @@ final class TherapyProfileTests: XCTestCase {
             XCTAssertEqual($0 as? TherapyProfileError, .correctionRangeBelowSuspendThreshold)
         }
         XCTAssertEqual(TherapyProfileValidator.correctionRangeLowerValues(suspendThreshold: threshold, unit: .milligramsPerDeciliter), [])
+    }
+
+    func testEditLimitsWithASafetyLimitAboveTheCorrectionRangeGuardrail() throws {
+        let validator = TherapyProfileValidator(supportedBasalRates: supportedBasalRates, maximumBasalRatePerHour: 3, maximumBasalScheduleEntryCount: nil, suspendThreshold: GlucoseThreshold(unit: .millimolesPerLiter, value: 75))
+        let limits = try XCTUnwrap(validator.editLimits(unit: .milligramsPerDeciliter))
+        XCTAssertEqual(limits.target.bounds, 180...180)
+        XCTAssertEqual(limits.target.recommended, 180...180)
     }
 }
 
