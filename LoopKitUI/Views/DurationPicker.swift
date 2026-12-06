@@ -9,6 +9,40 @@
 import SwiftUI
 
 
+/// A single wheel for a discrete set of durations, displayed in hours and minutes.
+public struct DurationWheelPicker: View {
+    @Binding private var duration: TimeInterval
+    private let selectableDurations: [TimeInterval]
+
+    private static let formatter: DateComponentsFormatter = {
+        let formatter = DateComponentsFormatter()
+        formatter.allowedUnits = [.hour, .minute]
+        formatter.unitsStyle = .short
+        formatter.zeroFormattingBehavior = .dropAll
+        return formatter
+    }()
+
+    public init(duration: Binding<TimeInterval>, selectableDurations: [TimeInterval]) {
+        self._duration = duration
+        self.selectableDurations = selectableDurations
+    }
+
+    public static func localizedString(from duration: TimeInterval) -> String {
+        formatter.string(from: duration) ?? ""
+    }
+
+    public var body: some View {
+        ResizeablePicker(
+            selection: $duration,
+            data: selectableDurations,
+            formatter: Self.localizedString(from:),
+            accessibilityLabel: LocalizedString("Duration", comment: "Accessibility label for the duration wheel")
+        )
+        .frame(maxWidth: .infinity)
+    }
+}
+
+
 public struct DurationPicker: UIViewRepresentable {
     @Binding public var duration: TimeInterval
     public var validDurationRange: ClosedRange<TimeInterval>

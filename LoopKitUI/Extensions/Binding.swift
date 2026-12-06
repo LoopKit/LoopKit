@@ -10,7 +10,7 @@ import SwiftUI
 import LoopKit
 
 
-extension Binding where Value == Double {
+public extension Binding where Value == Double {
     func withUnit(_ unit: LoopUnit) -> Binding<LoopQuantity> {
         Binding<LoopQuantity>(
             get: { LoopQuantity(unit: unit, doubleValue: self.wrappedValue) },
