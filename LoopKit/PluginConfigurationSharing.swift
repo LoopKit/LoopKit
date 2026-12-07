@@ -15,15 +15,12 @@ public struct SharedPluginConfiguration: RawRepresentable {
     public let managerIdentifier: String
     /// When it was true.
     public let asOf: Date
-    /// Pumps: the last known delivered total at `asOf`.
-    public let deliveredUnits: Double?
     /// Opaque: only the kit reads it.
     public let state: [String: Any]
 
-    public init(managerIdentifier: String, asOf: Date, deliveredUnits: Double? = nil, state: [String: Any]) {
+    public init(managerIdentifier: String, asOf: Date, state: [String: Any]) {
         self.managerIdentifier = managerIdentifier
         self.asOf = asOf
-        self.deliveredUnits = deliveredUnits
         self.state = state
     }
 
@@ -33,14 +30,11 @@ public struct SharedPluginConfiguration: RawRepresentable {
               let state = rawValue["state"] as? [String: Any] else {
             return nil
         }
-        self.init(managerIdentifier: managerIdentifier, asOf: asOf,
-                  deliveredUnits: rawValue["deliveredUnits"] as? Double, state: state)
+        self.init(managerIdentifier: managerIdentifier, asOf: asOf, state: state)
     }
 
     public var rawValue: RawValue {
-        var raw: RawValue = ["managerIdentifier": managerIdentifier, "asOf": asOf, "state": state]
-        raw["deliveredUnits"] = deliveredUnits
-        return raw
+        ["managerIdentifier": managerIdentifier, "asOf": asOf, "state": state]
     }
 }
 
