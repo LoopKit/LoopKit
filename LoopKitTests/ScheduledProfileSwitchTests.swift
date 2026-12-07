@@ -177,6 +177,15 @@ final class ScheduledProfileSwitchTests: XCTestCase {
         XCTAssertEqual(decoded.activeProfileSwitchTrigger, .scheduled)
     }
 
+    func testStoredSettingsKeepTheRemoteRequestOfTheSwitch() throws {
+        var original = storedSettingsWithSwitches
+        original.activeProfileSwitchTrigger = .remote
+        original.activeProfileSwitchRequest = RemoteRequest(serviceIdentifier: "NightscoutService", requester: "Mom", requestedAt: Date(timeIntervalSince1970: 1_700_000_050))
+        let decoded = try PropertyListDecoder().decode(StoredSettings.self, from: PropertyListEncoder().encode(original))
+        XCTAssertEqual(decoded.activeProfileSwitchRequest?.requester, "Mom")
+        XCTAssertEqual(decoded, original)
+    }
+
     func testStoredSettingsWithoutScheduledSwitchKeysDecodes() throws {
         var original = storedSettingsWithSwitches
         original.scheduledSwitches = []
@@ -187,6 +196,7 @@ final class ScheduledProfileSwitchTests: XCTestCase {
         XCTAssertNil(plist["scheduledSwitches"])
         XCTAssertNil(plist["scheduledSwitchesSettledAt"])
         XCTAssertNil(plist["activeProfileSwitchTrigger"])
+        XCTAssertNil(plist["activeProfileSwitchRequest"])
 
         let decoded = try PropertyListDecoder().decode(StoredSettings.self, from: data)
         XCTAssertEqual(decoded.scheduledSwitches, [])

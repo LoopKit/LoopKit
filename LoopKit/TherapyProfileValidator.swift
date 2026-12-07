@@ -7,7 +7,7 @@
 
 import Foundation
 
-/// Checks therapy profiles before they are stored or activated.
+/// Checks therapy profiles before they are stored or activated, for local and remote changes alike.
 /// A profile that breaks any rule is rejected as a whole; values are never adjusted to fit.
 public struct TherapyProfileValidator {
     public static let maximumNameLength = 32
@@ -221,6 +221,81 @@ public struct TherapyProfileValidator {
         }
         return contains(lowest...highest, value)
     }
+
+    private var recommendedTargetBoundsInMilligramsPerDeciliter: ClosedRange<Double> {
+        let mgdl = LoopUnit.milligramsPerDeciliter
+        let absolute = Guardrail.correctionRange.absoluteBounds.doubleBounds(for: mgdl)
+        let recommended = Guardrail.correctionRange.recommendedBounds.doubleBounds(for: mgdl)
+        let lower = max(absolute.lowerBound, suspendThreshold?.quantity.doubleValue(for: mgdl) ?? absolute.lowerBound)
+        return min(max(lower, recommended.lowerBound), recommended.upperBound)...recommended.upperBound
+    }
+
+    // MARK: Edit limits
+
+    /// Limits for editing profiles elsewhere, such as in a caregiver app, in `unit`.
+    public func editLimits(unit: LoopUnit) -> TherapyProfileEditLimits? {
+        guard let maximumBasalRatePerHour, !supportedBasalRates.isEmpty else {
+            return nil
+        }
+        let mgdl = LoopUnit.milligramsPerDeciliter
+        let glucoseStep = unit == .millimolesPerLiter ? 0.1 : 1
+        func glucose(_ range: ClosedRange<Double>) -> ClosedRange<Double> {
+            let lower = LoopQuantity(unit: mgdl, doubleValue: range.lowerBound).doubleValue(for: unit)
+            let upper = LoopQuantity(unit: mgdl, doubleValue: range.upperBound).doubleValue(for: unit)
+            return Self.onStep(lower, glucoseStep, .up)...Self.onStep(upper, glucoseStep, .down)
+        }
+        let targetValues = Guardrail.correctionRange.absoluteBounds.glucosePickerValues(unit: unit)
+        let targetUpper = targetValues.max() ?? 0
+        // With the glucose safety limit above the guardrail no correction range passes; the bounds collapse to the top.
+        let targetLower = Self.correctionRangeLowerValues(suspendThreshold: suspendThreshold, unit: unit).min() ?? targetUpper
+        let targetAbsolute = min(targetLower, targetUpper)...targetUpper
+        let targetRecommended = glucose(recommendedTargetBoundsInMilligramsPerDeciliter)
+        let sensitivityUnit: LoopUnit = unit == .millimolesPerLiter ? .millimolesPerLiterPerInternationalUnit : .milligramsPerDeciliterPerInternationalUnit
+        let sensitivityValues = Guardrail.insulinSensitivity.allValues(forUnit: sensitivityUnit)
+        let sensitivityAbsolute = (sensitivityValues.first ?? 0)...(sensitivityValues.last ?? 0)
+        let sensitivityRecommended = glucose(Guardrail.insulinSensitivity.recommendedBounds.doubleBounds(for: .milligramsPerDeciliterPerInternationalUnit))
+        let carbRatioAbsolute = Guardrail.carbRatio.absoluteBounds.doubleBounds(for: .gramsPerUnit)
+        let carbRatioRecommended = Guardrail.carbRatio.recommendedBounds.doubleBounds(for: .gramsPerUnit)
+        let basalRates = Guardrail.selectableBasalRates(supportedBasalRates: supportedBasalRates, maximumBasalRate: maximumBasalRatePerHour)
+
+        return TherapyProfileEditLimits(
+            unit: unit,
+            maximumBasalRatePerHour: max(maximumBasalRatePerHour, basalRates.last ?? maximumBasalRatePerHour),
+            basalRates: basalRates,
+            maximumBasalScheduleEntryCount: maximumBasalScheduleEntryCount,
+            carbRatio: .init(bounds: carbRatioAbsolute, step: 0.1, recommended: carbRatioRecommended),
+            sensitivity: .init(bounds: sensitivityAbsolute, step: glucoseStep, recommended: sensitivityRecommended),
+            // The editor's step: it offers the bounds and the multiples of the step between them.
+            target: .init(bounds: targetAbsolute, step: unit.glucosePickerStride, recommended: targetRecommended),
+            maximumScheduleEntryCount: Self.maximumScheduleEntryCount,
+            segmentInterval: Self.scheduleSegmentInterval)
+    }
+
+    private static func onStep(_ value: Double, _ step: Double, _ rule: FloatingPointRoundingRule) -> Double {
+        let steps = (value / step + (rule == .up ? -1e-9 : 1e-9)).rounded(rule)
+        return (steps * step * 1000).rounded() / 1000
+    }
+}
+
+/// Bounds for editing profile values, as published to remote services.
+public struct TherapyProfileEditLimits: Equatable {
+    public struct ValueLimits: Equatable {
+        public let bounds: ClosedRange<Double>
+        public let step: Double
+        public let recommended: ClosedRange<Double>?
+    }
+
+    public let unit: LoopUnit
+    /// The maximum basal rate, raised to the highest of `basalRates` when that is within the tolerance above it.
+    public let maximumBasalRatePerHour: Double
+    /// The supported basal rates up to the maximum basal rate.
+    public let basalRates: [Double]
+    public let maximumBasalScheduleEntryCount: Int?
+    public let carbRatio: ValueLimits
+    public let sensitivity: ValueLimits
+    public let target: ValueLimits
+    public let maximumScheduleEntryCount: Int
+    public let segmentInterval: TimeInterval
 }
 
 private extension ClosedRange where Bound == LoopQuantity {
