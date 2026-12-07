@@ -16,17 +16,20 @@ struct ResizeablePicker<SelectionValue>: UIViewRepresentable where SelectionValu
     private let data: [SelectionValue]
     private let formatter: (SelectionValue) -> String
     private let colorer: (SelectionValue) -> Color
+    private let accessibilityLabel: String?
 
     init(selection: Binding<SelectionValue>,
                 data: [SelectionValue],
                 formatter: @escaping (SelectionValue) -> String = { $0.description },
-                colorer: @escaping (SelectionValue) -> Color = { _ in .primary }
+                colorer: @escaping (SelectionValue) -> Color = { _ in .primary },
+                accessibilityLabel: String? = nil
     ) {
         self.selection = selection
         self.selectedRow = data.firstIndex(of: selection.wrappedValue) ?? 0
         self.data = data
         self.formatter = formatter
         self.colorer = colorer
+        self.accessibilityLabel = accessibilityLabel
     }
 
     func makeCoordinator() -> ResizeablePicker.Coordinator {
@@ -43,14 +46,26 @@ struct ResizeablePicker<SelectionValue>: UIViewRepresentable where SelectionValu
     }
 
     func updateUIView(_ view: UIPickerView, context: UIViewRepresentableContext<ResizeablePicker>) {
-        context.coordinator.updateData(newData: data)
+        context.coordinator.update(self)
         view.reloadAllComponents()
         if view.selectedRow(inComponent: 0) != selectedRow {
             view.selectRow(selectedRow, inComponent: 0, animated: false)
         }
     }
 
-    class Coordinator: NSObject, UIPickerViewDataSource, UIPickerViewDelegate {
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UIPickerView, context: Context) -> CGSize? {
+        // Give SwiftUI a content-based width so a wheel and its unit can be
+        // centered together. Compound editors can still propose less space.
+        let font = UIFont.preferredFont(forTextStyle: .title2)
+        let textWidth = data.reduce(CGFloat.zero) { width, value in
+            max(width, (formatter(value) as NSString).size(withAttributes: [.font: font]).width)
+        }
+        let horizontalPadding: CGFloat = 16
+        let width = (textWidth + 2 * horizontalPadding).rounded(.up)
+        return CGSize(width: min(proposal.width ?? width, width), height: uiView.intrinsicContentSize.height)
+    }
+
+    class Coordinator: NSObject, UIPickerViewDataSource, UIPickerViewAccessibilityDelegate {
         private var picker: ResizeablePicker
         private var data: [SelectionValue]
 
@@ -59,8 +74,13 @@ struct ResizeablePicker<SelectionValue>: UIViewRepresentable where SelectionValu
             self.data = pickerView.data
         }
 
-        func updateData(newData: [SelectionValue]) {
-            self.data = newData
+        func update(_ picker: ResizeablePicker) {
+            self.picker = picker
+            self.data = picker.data
+        }
+
+        func pickerView(_ pickerView: UIPickerView, accessibilityLabelForComponent component: Int) -> String? {
+            picker.accessibilityLabel
         }
 
         func numberOfComponents(in pickerView: UIPickerView) -> Int {

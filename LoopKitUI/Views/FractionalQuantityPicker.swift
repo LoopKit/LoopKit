@@ -21,6 +21,7 @@ public struct FractionalQuantityPicker: View {
     }
 
     @Environment(\.guidanceColors) var guidanceColors
+    @Environment(\.locale) private var locale
     @Binding var whole: Double
     @Binding var fraction: Double
     var unit: LoopUnit
@@ -32,19 +33,15 @@ public struct FractionalQuantityPicker: View {
     /// The maximum number of decimal places supported by the picker.
     private static var maximumSupportedPrecision: Int { 3 }
 
-    private static let wholeFormatter: NumberFormatter = {
+    private var wholeFormatter: NumberFormatter {
         let formatter = NumberFormatter()
+        formatter.locale = locale
+        formatter.numberStyle = .decimal
+        formatter.usesGroupingSeparator = false
         formatter.minimumIntegerDigits = 1
         formatter.maximumFractionDigits = 0
         return formatter
-    }()
-
-    private static let fractionalFormatter: NumberFormatter = {
-        let formatter = NumberFormatter()
-        formatter.decimalSeparator = ""
-        formatter.maximumIntegerDigits = 0
-        return formatter
-    }()
+    }
 
     public init(
         value: Binding<LoopQuantity>,
@@ -99,51 +96,50 @@ public struct FractionalQuantityPicker: View {
             body(availableWidth: availableWidth)
         case .independent:
             GeometryReader { geometry in
-                HStack {
-                    Spacer()
-                    self.body(availableWidth: geometry.size.width)
-                    Spacer()
-                }
+                self.body(availableWidth: geometry.size.width)
             }
             .frame(height: 216)
         }
     }
 
     func body(availableWidth: CGFloat) -> some View {
-        HStack(spacing: 0) {
-            QuantityPicker(
-                value: $whole.withUnit(unit),
-                unit: unit,
-                selectableValues: selectableWholeValues,
-                formatter: Self.wholeFormatter,
-                isUnitLabelVisible: false,
-                colorForValue: colorForWhole
-            )
-            .frame(width: availableWidth / 3)
-            .overlay(
+        HStack(spacing: 4) {
+            HStack(spacing: 4) {
+                QuantityPicker(
+                    value: $whole.withUnit(unit),
+                    unit: unit,
+                    selectableValues: selectableWholeValues,
+                    formatter: wholeFormatter,
+                    isUnitLabelVisible: false,
+                    colorForValue: colorForWhole
+                )
+                .clipped()
+                .compositingGroup()
+
                 Text(separator)
                     .font(.title)
-                    .foregroundColor(Color(.secondaryLabel))
-                    .offset(x: spacing + separatorWidth),
-                alignment: .trailing
-            )
-            .padding(.leading, usageContext == .independent ? unitLabelWidth + spacing : 0)
-            .padding(.trailing, spacing + separatorWidth + spacing)
-            .clipped()
-            .compositingGroup()
+                    .foregroundColor(.secondary)
+                    .fixedSize(horizontal: true, vertical: false)
 
-            QuantityPicker(
-                value: $fraction.withUnit(unit),
-                unit: unit,
-                selectableValues: fractionalValuesByWhole[whole] ?? [0.0],
-                formatter: fractionalFormatter,
-                colorForValue: colorForFraction
-            )
-            .frame(width: availableWidth / 3)
-            .padding(.trailing, spacing + unitLabelWidth)
-            .clipped()
-            .compositingGroup()
+                QuantityPicker(
+                    value: $fraction.withUnit(unit),
+                    unit: unit,
+                    selectableValues: fractionalValuesByWhole[whole] ?? [0.0],
+                    formatter: fractionalFormatter,
+                    isUnitLabelVisible: false,
+                    colorForValue: colorForFraction
+                )
+                .clipped()
+                .compositingGroup()
+            }
+            // The components form one number, including in right-to-left interfaces.
+            .environment(\.layoutDirection, .leftToRight)
+
+            Text(unit.shortLocalizedUnitString(locale: locale))
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: true, vertical: false)
         }
+        .frame(width: availableWidth)
     }
 
     private func colorForWhole(_ whole: Double) -> Color {
@@ -164,35 +160,19 @@ public struct FractionalQuantityPicker: View {
     }
 
     private var fractionalFormatter: NumberFormatter {
-        // Mutate the shared instance to avoid extra allocations.
-        Self.fractionalFormatter.minimumFractionDigits = (fractionalValuesByWhole[whole] ?? [0.0])
+        let formatter = NumberFormatter()
+        formatter.locale = locale
+        formatter.numberStyle = .decimal
+        formatter.decimalSeparator = ""
+        formatter.maximumIntegerDigits = 0
+        formatter.minimumFractionDigits = (fractionalValuesByWhole[whole] ?? [0.0])
             .lazy
             .map { Decimal($0) }
             .deltaScale(boundedBy: Self.maximumSupportedPrecision)
-        return Self.fractionalFormatter
+        return formatter
     }
 
-    var separator: String { "." }
-
-    var separatorWidth: CGFloat {
-        let attributedSeparator = NSAttributedString(
-            string: separator,
-            attributes: [.font: UIFont.preferredFont(forTextStyle: .title1)]
-        )
-
-        return attributedSeparator.size().width
-    }
-
-    var spacing: CGFloat { 4 }
-
-    var unitLabelWidth: CGFloat {
-        let attributedUnitString = NSAttributedString(
-            string: unit.shortLocalizedUnitString(),
-            attributes: [.font: UIFont.preferredFont(forTextStyle: .body)]
-        )
-
-        return attributedUnitString.size().width
-    }
+    var separator: String { wholeFormatter.decimalSeparator }
 }
 
 fileprivate extension FloatingPoint {

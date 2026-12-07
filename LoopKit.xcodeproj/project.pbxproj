@@ -481,6 +481,8 @@
 		A919889F2355016B00B75EEE /* DosingDecisionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A919889E2355016B00B75EEE /* DosingDecisionStore.swift */; };
 		B7C1D2E3F4A5B6C7D8E9F002 /* DoseMetadataStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A5B6C7D8E9F001 /* DoseMetadataStore.swift */; };
 		B7C1D2E3F4A5B6C7D8E9F003 /* DoseMetadataStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C1D2E3F4A5B6C7D8E9F001 /* DoseMetadataStore.swift */; };
+		C4E1A7B20F3D4E5A6B7C8D02 /* RemoteRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4E1A7B20F3D4E5A6B7C8D01 /* RemoteRequest.swift */; };
+		C4E1A7B20F3D4E5A6B7C8D03 /* RemoteRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4E1A7B20F3D4E5A6B7C8D01 /* RemoteRequest.swift */; };
 		5D0A1B2C3D4E5F6071829304 /* DosingDecisionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A919889E2355016B00B75EEE /* DosingDecisionStore.swift */; };
 		A932803B2798D63B0091D0A1 /* SyncAlertObject.swift in Sources */ = {isa = PBXBuildFile; fileRef = A932803A2798D63B0091D0A1 /* SyncAlertObject.swift */; };
 		A932803C2798D63B0091D0A1 /* SyncAlertObject.swift in Sources */ = {isa = PBXBuildFile; fileRef = A932803A2798D63B0091D0A1 /* SyncAlertObject.swift */; };
@@ -1572,6 +1574,7 @@
 		A985465025144ABA0099C1A6 /* NotificationSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationSettingsTests.swift; sourceTree = "<group>"; };
 		A987CD4524A5893500439ADC /* JSONStreamEncoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONStreamEncoder.swift; sourceTree = "<group>"; };
 		A98A0C4629C78A270067DE0F /* RemoteActionDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteActionDelegate.swift; sourceTree = "<group>"; };
+		C4E1A7B20F3D4E5A6B7C8D01 /* RemoteRequest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteRequest.swift; sourceTree = "<group>"; };
 		A98ED5FD253132A400FD8F70 /* CarbStoreHKQueryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarbStoreHKQueryTests.swift; sourceTree = "<group>"; };
 		A994B883254241B10039B108 /* InsulinDeliveryStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsulinDeliveryStoreTests.swift; sourceTree = "<group>"; };
 		A99C73762339A67A00C80963 /* GlucoseThresholdTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlucoseThresholdTests.swift; sourceTree = "<group>"; };
@@ -2901,6 +2904,7 @@
 			isa = PBXGroup;
 			children = (
 				A98A0C4629C78A270067DE0F /* RemoteActionDelegate.swift */,
+				C4E1A7B20F3D4E5A6B7C8D01 /* RemoteRequest.swift */,
 			);
 			path = Remote;
 			sourceTree = "<group>";
@@ -4103,6 +4107,7 @@
 				432CF87120D76D5A0066B889 /* GlucoseDisplayable.swift in Sources */,
 				A919889F2355016B00B75EEE /* DosingDecisionStore.swift in Sources */,
 				B7C1D2E3F4A5B6C7D8E9F002 /* DoseMetadataStore.swift in Sources */,
+				C4E1A7B20F3D4E5A6B7C8D02 /* RemoteRequest.swift in Sources */,
 				4322B77F202FA2AF0002837D /* PersistenceController.swift in Sources */,
 				4322B78D202FA2B30002837D /* InsulinDeliveryStore.swift in Sources */,
 				A9498D8023386C3300DAA9B9 /* RemoteDataService.swift in Sources */,
@@ -4453,6 +4458,7 @@
 				5D0A1B2C3D4E5F6071829310 /* DosingDecisionObject+CoreDataClass.swift in Sources */,
 				5D0A1B2C3D4E5F6071829304 /* DosingDecisionStore.swift in Sources */,
 				B7C1D2E3F4A5B6C7D8E9F003 /* DoseMetadataStore.swift in Sources */,
+				C4E1A7B20F3D4E5A6B7C8D03 /* RemoteRequest.swift in Sources */,
 				9D3D2DA3B9824EF48981F0E4 /* StoredInsulinModel.swift in Sources */,
 				485ACF65C30744BFBC979CEF /* NotificationSettings.swift in Sources */,
 				2383C3D7967B4602B8EB4A5B /* SettingsObject+CoreDataProperties.swift in Sources */,

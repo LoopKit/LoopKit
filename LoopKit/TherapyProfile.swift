@@ -159,8 +159,9 @@ public enum TherapyProfileSchedule: CaseIterable, Hashable {
 // MARK: - Fingerprint
 
 extension TherapyProfile {
-    /// Identifies the profile's schedule values, so a change made from an outdated copy is refused. Canonical form, with
-    /// glucose values in `unit` and every value to three decimals:
+    /// Identifies the profile's schedule values, so a change made from an outdated copy is refused. A service uploads it
+    /// with each profile and a follower sends that value back with a remote command; the command's OTP, not the
+    /// fingerprint, authorizes the command. Canonical form, with glucose values in `unit` and every value to three decimals:
     /// `basal=<seconds>:<value>,...;carbratio=...;sens=...;target_low=...;target_high=...`, hashed with SHA-256, first
     /// 16 hex characters. Nil when a glucose schedule has no values in `unit`.
     public func fingerprint(unit: LoopUnit) -> String? {
@@ -225,6 +226,7 @@ public enum TherapyProfileError: LocalizedError, Equatable {
     case cannotDeleteDefault
     case cannotRenameDefault
     case conflict
+    case fingerprintRequired
     case noPump
     case maximumBasalRateNotSet
     case operationInProgress
@@ -263,7 +265,9 @@ public enum TherapyProfileError: LocalizedError, Equatable {
         case .cannotRenameDefault:
             return String(format: LocalizedString("The %1$@ profile cannot be renamed", comment: "Therapy profile error: rename Default (1: Default)"), TherapyProfile.defaultName)
         case .conflict:
-            return LocalizedString("The profile changed after these values were read. Review the profile and make the change again.", comment: "Therapy profile error: fingerprint mismatch")
+            return LocalizedString("The profile changed on the phone after it was uploaded. Review it again and resend.", comment: "Therapy profile error: fingerprint mismatch")
+        case .fingerprintRequired:
+            return LocalizedString("The change does not say which version of the profile it was made from. Review it again and resend.", comment: "Therapy profile error: remote update without a fingerprint")
         case .noPump:
             return LocalizedString("No pump is configured, so the basal rates cannot be checked", comment: "Therapy profile error: no pump")
         case .maximumBasalRateNotSet:
@@ -277,7 +281,7 @@ public enum TherapyProfileError: LocalizedError, Equatable {
         case .activeProfileChangedWhileEditing(let name):
             return String(format: LocalizedString("The active profile changed to %1$@ while these settings were open, so the change was not saved. Open the settings again to edit %1$@.", comment: "Therapy profile error: active profile changed during an edit (1: active profile name)"), name)
         case .settingsChangedWhileEditing:
-            return LocalizedString("These settings changed while they were open, for example by a scheduled switch, so the change was not saved. Open the settings again to see the current values.", comment: "Therapy profile error: settings changed during an edit")
+            return LocalizedString("These settings changed on the phone while they were open, for example by a remote command, so the change was not saved. Open the settings again to see the current values.", comment: "Therapy profile error: settings changed during an edit")
         case .invalidSchedule(let reason):
             return reason
         case .valueOutOfRange(let reason):
@@ -415,6 +419,9 @@ public protocol TherapyProfileDelegate: AnyObject {
 
     func activateTherapyProfile(named name: String, expectedFingerprint: String?, trigger: TherapyProfileSwitchTrigger) async throws
 
+    /// Activates as above and keeps `request`, the remote command that asked for it, with the switch.
+    func activateTherapyProfile(named name: String, expectedFingerprint: String?, trigger: TherapyProfileSwitchTrigger, request: RemoteRequest?) async throws
+
     /// Creates the profile when `originalName` is nil, else updates (and with a new name, renames) that profile.
     /// Scheduled switches follow a rename.
     func saveTherapyProfile(_ profile: TherapyProfile, originalName: String?, expectedFingerprint: String?) async throws
@@ -432,6 +439,10 @@ public protocol TherapyProfileDelegate: AnyObject {
 }
 
 public extension TherapyProfileDelegate {
+    func activateTherapyProfile(named name: String, expectedFingerprint: String?, trigger: TherapyProfileSwitchTrigger, request: RemoteRequest?) async throws {
+        try await activateTherapyProfile(named: name, expectedFingerprint: expectedFingerprint, trigger: trigger)
+    }
+
     func activateTherapyProfile(named name: String) async throws {
         try await activateTherapyProfile(named: name, expectedFingerprint: nil, trigger: .local)
     }

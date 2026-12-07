@@ -113,7 +113,7 @@ public enum ScheduledProfileSwitchError: LocalizedError, Equatable {
         case .slotTaken(let existing):
             return String(format: LocalizedString("%1$@ already starts %2$@", comment: "Scheduled switch error: another start has the same weekday and time (1: profile name, 2: weekday and time)"), existing.profileName, existing.localizedWeekdayAndTime)
         case .conflict:
-            return LocalizedString("The scheduled switches changed after they were read. Review them and make the change again.", comment: "Scheduled switch error: fingerprint mismatch")
+            return LocalizedString("The scheduled switches changed on the phone after they were uploaded. Review them again and resend.", comment: "Scheduled switch error: fingerprint mismatch")
         }
     }
 }
@@ -172,7 +172,8 @@ public enum ScheduledProfileSwitches {
         }
     }
 
-    /// Identifies the list, so a change made from an outdated copy is refused. Each entry is `profile=<name>;weekday=<1–7>;date=-;time=<seconds>;paused=<bool>`;
+    /// Identifies the list, so a change made from an outdated copy is refused. A follower computes it from the uploaded
+    /// list and sends it when it replaces the list. Each entry is `profile=<name>;weekday=<1–7>;date=-;time=<seconds>;paused=<bool>`;
     /// the sorted entries are joined with `|`, hashed with SHA-256, first 16 hex characters. Identifiers are not part of it.
     public static func fingerprint(_ entries: [ScheduledProfileSwitch]) -> String {
         TherapyProfile.fingerprint(canonical: canonicalFingerprintString(entries))
