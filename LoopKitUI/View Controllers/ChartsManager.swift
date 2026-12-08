@@ -29,12 +29,14 @@ open class ChartsManager {
         colors: ChartColorPalette,
         settings: ChartSettings,
         axisLabelFont: UIFont = .systemFont(ofSize: 14), // caption1, but hard-coded until axis can scale with type preference
+        labelsWidthY: CGFloat = 30,
         charts: [ChartProviding],
         traitCollection: UITraitCollection
     ) {
         self.colors = colors
         self.chartSettings = settings
         self.charts = charts
+        self.labelsWidthY = labelsWidthY
         self.traitCollection = traitCollection
         self.chartsCache = Array(repeating: nil, count: charts.count)
 
@@ -49,7 +51,7 @@ open class ChartsManager {
 
     private let chartSettings: ChartSettings
 
-    private let labelsWidthY: CGFloat = 30
+    private let labelsWidthY: CGFloat
 
     public let charts: [ChartProviding]
 
