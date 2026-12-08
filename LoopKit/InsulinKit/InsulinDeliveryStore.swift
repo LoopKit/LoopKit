@@ -353,6 +353,15 @@ extension InsulinDeliveryStore {
     }
 
     func getLastImmutableBasalEndDate() async -> Date? {
+        let date = await withCheckedContinuation { continuation in
+            getLastImmutableBasalEndDate { date in
+                continuation.resume(returning: date)
+            }
+        }
+        guard let date, date > currentDate() else {
+            return date
+        }
+        await updateLastImmutableBasalEndDate()
         return await withCheckedContinuation { continuation in
             getLastImmutableBasalEndDate { date in
                 continuation.resume(returning: date)
@@ -362,12 +371,14 @@ extension InsulinDeliveryStore {
 
     private func updateLastImmutableBasalEndDate() async {
         do {
+            let now = currentDate()
             let endDate = try await cacheStore.managedObjectContext.perform {
                 let request: NSFetchRequest<CachedInsulinDeliveryObject> = CachedInsulinDeliveryObject.fetchRequest()
                 request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [NSPredicate(format: "deletedAt == NIL"),
                                                                                         NSPredicate(format: "reason == %d", HKInsulinDeliveryReason.basal.rawValue),
                                                                                         NSPredicate(format: "hasLoopKitOrigin == YES"),
-                                                                                        NSPredicate(format: "isMutable == NO")])
+                                                                                        NSPredicate(format: "isMutable == NO"),
+                                                                                        NSPredicate(format: "endDate <= %@", now as NSDate)])
                 request.sortDescriptors = [NSSortDescriptor(key: "endDate", ascending: false)]
                 request.fetchLimit = 1
 

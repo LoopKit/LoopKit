@@ -11570,7 +11570,7 @@
       }
     },
     "Duration" : {
-      "comment" : "The text for the custom preset duration setting\nThe text for the override duration setting",
+      "comment" : "Accessibility label for the duration wheel\nThe text for the custom preset duration setting\nThe text for the override duration setting",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -16104,7 +16104,7 @@
 
     },
     "Hours" : {
-
+      "comment" : "Accessibility label for the hours wheel in a duration picker"
     },
     "If these settings look good to you, tap Save Settings to continue." : {
       "comment" : "Description of how to interact with summary screen",
@@ -19773,7 +19773,7 @@
       }
     },
     "Minutes" : {
-
+      "comment" : "Accessibility label for the minutes wheel in a duration picker"
     },
     "More Info" : {
       "comment" : "Alert action title to open error help",
