@@ -271,6 +271,28 @@ class InsulinDeliveryStoreTests: InsulinDeliveryStoreTestsBase {
         XCTAssertNil(lastBasalEndDate)
     }
 
+    func testLastBasalEndDateIgnoresBasalEndingInTheFuture() async throws {
+        let futureBasal = DoseEntry(type: .tempBasal,
+                                    startDate: Date(timeIntervalSinceNow: .minutes(20)),
+                                    endDate: Date(timeIntervalSinceNow: .minutes(30)),
+                                    value: 2.4,
+                                    unit: .unitsPerHour,
+                                    deliveredUnits: 0.4,
+                                    syncIdentifier: UUID().uuidString,
+                                    scheduledBasalRate: LoopQuantity(unit: .internationalUnitsPerHour, doubleValue: 1.8))
+
+        // Phone clock 40 minutes ahead while the doses are saved
+        insulinDeliveryStore.test_currentDate = Date(timeIntervalSinceNow: .minutes(40))
+        try await insulinDeliveryStore.addDoseEntries([entry1, entry2, futureBasal], from: device, syncVersion: 2)
+        var lastBasalEndDate = await insulinDeliveryStore.getLastImmutableBasalEndDate()
+        XCTAssertEqual(lastBasalEndDate, futureBasal.endDate)
+
+        // Clock corrected
+        insulinDeliveryStore.test_currentDate = nil
+        lastBasalEndDate = await insulinDeliveryStore.getLastImmutableBasalEndDate()
+        XCTAssertEqual(lastBasalEndDate, entry2.endDate)
+    }
+
     // MARK: - Modification
 
     func testAddDoseEntries() async throws {

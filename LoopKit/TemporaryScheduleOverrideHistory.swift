@@ -98,17 +98,7 @@ public final class TemporaryScheduleOverrideHistory {
         }
     }
 
-    public var recentEvents: [OverrideEvent] = [] {
-        didSet {
-            modificationCounter += 1
-
-            if let lastTaintedEvent = taintedEventLog.last,
-                Date().timeIntervalSince(lastTaintedEvent.override.startDate) > .hours(48)
-            {
-                taintedEventLog.removeAll()
-            }
-        }
-    }
+    public var recentEvents: [OverrideEvent] = []
     
     /// Tracks a sequence of override events that failed validation checks.
     /// Stored to enable retrieval via issue report after a deliberate crash.
@@ -119,6 +109,17 @@ public final class TemporaryScheduleOverrideHistory {
     @Transient public weak var delegate: TemporaryScheduleOverrideHistoryDelegate?
 
     public init() {}
+
+    // SwiftData models don't run property observers, so this can't be a didSet on recentEvents.
+    private func eventsDidChange() {
+        modificationCounter += 1
+
+        if let lastTaintedEvent = taintedEventLog.last,
+            Date().timeIntervalSince(lastTaintedEvent.override.startDate) > .hours(48)
+        {
+            taintedEventLog.removeAll()
+        }
+    }
 
     public func recordOverride(_ override: TemporaryScheduleOverride?, at enableDate: Date = Date()) {
         guard override != lastUndeletedEvent?.override else {
@@ -152,6 +153,7 @@ public final class TemporaryScheduleOverrideHistory {
                 event.modificationCounter = modificationCounter
             }
         }
+        eventsDidChange()
         try? modelContext?.save()
     }
     
@@ -165,6 +167,7 @@ public final class TemporaryScheduleOverrideHistory {
             if recentEvents[index].override.syncIdentifier == override.syncIdentifier {
                 recentEvents[index].override = override
                 recentEvents[index].modificationCounter = modificationCounter
+                eventsDidChange()
                 return
             }
         }
@@ -177,6 +180,7 @@ public final class TemporaryScheduleOverrideHistory {
 
         let enabledEvent = OverrideEvent(override: override, modificationCounter: modificationCounter)
         recentEvents.append(enabledEvent)
+        eventsDidChange()
         try? modelContext?.save()
     }
 
@@ -193,6 +197,7 @@ public final class TemporaryScheduleOverrideHistory {
                         recentEvents[index].override.actualEnd = .early(date)
                     }
                     recentEvents[index].modificationCounter = modificationCounter
+                    eventsDidChange()
                 }
                 break
             }
@@ -255,6 +260,7 @@ public final class TemporaryScheduleOverrideHistory {
 
         if recentEvents != self.recentEvents {
             self.recentEvents = recentEvents
+            eventsDidChange()
         }
     }
 
@@ -297,6 +303,7 @@ public final class TemporaryScheduleOverrideHistory {
 
             // Wipe only conflicting overrides to retain as much history as possible.
             recentEvents.removeAll(at: invalidOverrideIndices)
+            eventsDidChange()
 
             // Store the history without the conflicting overrides
             delegate?.temporaryScheduleOverrideHistoryDidUpdate(self)
