@@ -41,21 +41,21 @@ public struct SharedPluginConfiguration: RawRepresentable {
 /// A device manager or service that can export what another controller needs and be built from
 /// such an export. Plugins that cannot simply don't conform; callers find it by conditional cast.
 public protocol PluginConfigurationSharing: Pluggable {
-    /// Export for another controller. The kit leaves out what is local to this controller.
+    /// Export for another host. The plugin leaves out what is local to this host.
     func exportConfiguration() -> SharedPluginConfiguration
 
-    /// Build a manager from another controller's export ("passed the configuration"), with the
-    /// `localState` an earlier manager of this plugin left here.
+    /// Build this plugin from another host's export ("passed the configuration"), with the
+    /// `localState` it left on this host before.
     init?(adopting configuration: SharedPluginConfiguration, localState: [String: Any]?)
 
-    /// What this controller learned about the device that is its own (for example its Bluetooth
-    /// handle): never in the export, and it should outlive this manager. The host keeps the latest
+    /// What this plugin keeps on this host only (for a device, its Bluetooth handle for example):
+    /// never in the export, and it should outlive this instance. The host keeps the latest
     /// value per `pluginIdentifier` (an export's `managerIdentifier`) and passes it to the next
     /// `init(adopting:localState:)`. Default: nil.
     var localState: [String: Any]? { get }
 
-    /// Whether the user wants this device shared with another controller (for example a watch reading
-    /// a CGM itself). The host exports only while it is true. Default: true.
+    /// Whether the user wants this plugin's configuration shared with another host (for example a
+    /// watch reading a CGM itself). The host exports only while it is true. Default: true.
     var isConfigurationSharingEnabled: Bool { get }
 }
 
