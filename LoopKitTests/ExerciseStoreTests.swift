@@ -20,6 +20,19 @@ class ExerciseStoreTests: XCTestCase {
         XCTAssertEqual(ExerciseStore.HealthSampleQueryAnchor(rawValue: ["heartRate": [String: Any]()]), ExerciseStore.HealthSampleQueryAnchor())
     }
 
+    func testQueryPredicateExcludesSamplesBeforeBackfillDuration() {
+        let store = ExerciseStore(healthStore: HKHealthStoreMock(), backfillDuration: .hours(24 * 90))
+        let now = Date()
+        let predicate = store.queryPredicate(now: now)
+        let type = HKQuantityType(.stepCount)
+        func sample(daysAgo: Double) -> HKQuantitySample {
+            let date = now.addingTimeInterval(-.hours(24 * daysAgo))
+            return HKQuantitySample(type: type, quantity: HKQuantity(unit: .count(), doubleValue: 1), start: date, end: date)
+        }
+        XCTAssertTrue(predicate.evaluate(with: sample(daysAgo: 89)))
+        XCTAssertFalse(predicate.evaluate(with: sample(daysAgo: 91)))
+    }
+
     func testHealthSampleUnits() {
         XCTAssertEqual(HKQuantity(unit: HKUnit(from: "ml/(kg*min)"), doubleValue: 42).doubleValue(for: StoredHealthSample.Kind.vo2Max.unit), 42, accuracy: 1e-9)
         XCTAssertEqual(HKQuantity(unit: .second(), doubleValue: 0.045).doubleValue(for: StoredHealthSample.Kind.heartRateVariabilitySDNN.unit), 45, accuracy: 1e-9)
