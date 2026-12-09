@@ -74,8 +74,16 @@ public final class ExerciseStore {
 
     private var observerQueries: [HKObserverQuery] = []
 
-    public init(healthStore: HKHealthStoreProtocol) {
+    /// Samples that started before this far back are never returned.
+    public let backfillDuration: TimeInterval
+
+    public init(healthStore: HKHealthStoreProtocol, backfillDuration: TimeInterval) {
         self.healthStore = healthStore
+        self.backfillDuration = backfillDuration
+    }
+
+    func queryPredicate(now: Date = Date()) -> NSPredicate {
+        HKQuery.predicateForSamples(withStart: now.addingTimeInterval(-backfillDuration), end: nil)
     }
 
     public func observe(workoutsChanged: @escaping @Sendable () -> Void, samplesChanged: @escaping @Sendable () -> Void) {
@@ -103,7 +111,7 @@ public final class ExerciseStore {
 
     public func executeWorkoutQuery(fromQueryAnchor queryAnchor: QueryAnchor, limit: Int) async throws -> (anchor: QueryAnchor, added: [StoredWorkout], deleted: [UUID]) {
         try await withCheckedThrowingContinuation { continuation in
-            let query = HKAnchoredObjectQuery(type: .workoutType(), predicate: nil, anchor: queryAnchor.anchor, limit: limit) { _, added, deleted, anchor, error in
+            let query = HKAnchoredObjectQuery(type: .workoutType(), predicate: queryPredicate(), anchor: queryAnchor.anchor, limit: limit) { _, added, deleted, anchor, error in
                 if let error {
                     continuation.resume(throwing: error)
                     return
@@ -117,7 +125,7 @@ public final class ExerciseStore {
 
     public func executeSampleQuery(kind: StoredHealthSample.Kind, fromQueryAnchor queryAnchor: QueryAnchor, limit: Int) async throws -> (anchor: QueryAnchor, added: [StoredHealthSample], deleted: [UUID]) {
         try await withCheckedThrowingContinuation { continuation in
-            let query = HKAnchoredObjectQuery(type: kind.quantityType, predicate: nil, anchor: queryAnchor.anchor, limit: limit) { _, added, deleted, anchor, error in
+            let query = HKAnchoredObjectQuery(type: kind.quantityType, predicate: queryPredicate(), anchor: queryAnchor.anchor, limit: limit) { _, added, deleted, anchor, error in
                 if let error {
                     continuation.resume(throwing: error)
                     return
