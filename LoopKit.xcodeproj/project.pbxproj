@@ -697,6 +697,8 @@
 		B4A2ABEB2AA9F210007E3EC1 /* BolusActivationType.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4A2ABE92AA9F210007E3EC1 /* BolusActivationType.swift */; };
 		B4A2ABEF2AAB5160007E3EC1 /* Pluggable.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4A2ABEE2AAB5160007E3EC1 /* Pluggable.swift */; };
 		B4A2ABF02AAB5160007E3EC1 /* Pluggable.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4A2ABEE2AAB5160007E3EC1 /* Pluggable.swift */; };
+		C0F1A7E12F06000100AC0002 /* PumpManagerWatchUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0F1A7E12F06000100AC0001 /* PumpManagerWatchUI.swift */; };
+		C0F1A7E12F06000100AC0003 /* PumpManagerWatchUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0F1A7E12F06000100AC0001 /* PumpManagerWatchUI.swift */; };
 		B4B7C1612603F241007379F6 /* InsulinSensitivityScheduleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4B7C1602603F241007379F6 /* InsulinSensitivityScheduleTests.swift */; };
 		B4B7C1772603F5F6007379F6 /* HKUnitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4B7C1762603F5F6007379F6 /* HKUnitTests.swift */; };
 		B4B7C1BC2604E3FC007379F6 /* CorrectionRangeScheduleEditorViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4B7C1BB2604E3FC007379F6 /* CorrectionRangeScheduleEditorViewModel.swift */; };
@@ -1662,6 +1664,7 @@
 		B4A2AAB2240832350066563F /* MultipleSelectionList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MultipleSelectionList.swift; sourceTree = "<group>"; };
 		B4A2ABE92AA9F210007E3EC1 /* BolusActivationType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BolusActivationType.swift; sourceTree = "<group>"; };
 		B4A2ABEE2AAB5160007E3EC1 /* Pluggable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pluggable.swift; sourceTree = "<group>"; };
+		C0F1A7E12F06000100AC0001 /* PumpManagerWatchUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PumpManagerWatchUI.swift; sourceTree = "<group>"; };
 		B4B1162D25AF3A40006428DE /* DisplayGlucoseUnitObserver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayGlucoseUnitObserver.swift; sourceTree = "<group>"; };
 		B4B7C1602603F241007379F6 /* InsulinSensitivityScheduleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsulinSensitivityScheduleTests.swift; sourceTree = "<group>"; };
 		B4B7C1762603F5F6007379F6 /* HKUnitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HKUnitTests.swift; sourceTree = "<group>"; };
@@ -2507,6 +2510,7 @@
 				C1814B8B226371DF008D2D8E /* WeakSynchronizedDelegate.swift */,
 				43CACE0D2247F89100F90AF5 /* WeakSynchronizedSet.swift */,
 				B4A2ABEE2AAB5160007E3EC1 /* Pluggable.swift */,
+				C0F1A7E12F06000100AC0001 /* PumpManagerWatchUI.swift */,
 				840A2F102C0F9882003D5E90 /* LoopCompletionFreshness.swift */,
 				08EC944C0D4386A9C074AB47 /* LoopUnit.swift */,
 				26DD4BC775696C6B469C1E56 /* LoopQuantity.swift */,
@@ -4176,6 +4180,7 @@
 				4322B787202FA2B30002837D /* DoseEntry.swift in Sources */,
 				842E40262F22D87A000CCCE0 /* SelectablePreset.swift in Sources */,
 				B4A2ABEF2AAB5160007E3EC1 /* Pluggable.swift in Sources */,
+				C0F1A7E12F06000100AC0002 /* PumpManagerWatchUI.swift in Sources */,
 				43CB51B2211EB1A400DB9B4A /* NSUserActivity+CarbKit.swift in Sources */,
 				84245E072CDED4910071D111 /* HealthKitWrappers.swift in Sources */,
 				C187338C29B9486200519CDF /* HKUnit.swift in Sources */,
@@ -4501,6 +4506,7 @@
 				A9E6759D22713F4700E25293 /* DeviceManager.swift in Sources */,
 				B4A2ABEB2AA9F210007E3EC1 /* BolusActivationType.swift in Sources */,
 				B4A2ABF02AAB5160007E3EC1 /* Pluggable.swift in Sources */,
+				C0F1A7E12F06000100AC0003 /* PumpManagerWatchUI.swift in Sources */,
 				C17F39D123CE34FD00FA1113 /* StoredDeviceLogEntry.swift in Sources */,
 				C1CEBFD329BA9D4F007FD8A3 /* OSLog.swift in Sources */,
 				A9E675A122713F4700E25293 /* Double.swift in Sources */,
