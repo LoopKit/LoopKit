@@ -114,6 +114,18 @@ class GlucoseStoreTests: PersistenceControllerTestCase {
         XCTAssertEqual(quantitySample.receivedDate, receivedDate)
         XCTAssertEqual(StoredGlucoseSample(sample: quantitySample).receivedDate, receivedDate)
     }
+
+    func testAddingOnlyStoredSamplesDoesNotNotify() async throws {
+        let quantity = LoopQuantity(unit: .milligramsPerDeciliter, doubleValue: 100)
+        let sample = NewGlucoseSample(date: Date(), quantity: quantity, condition: nil, trend: nil, trendRate: nil, isDisplayOnly: false, wasUserEntered: false, syncIdentifier: "live")
+        _ = try await glucoseStore.addGlucoseSamples([sample])
+
+        let notified = expectation(forNotification: GlucoseStore.glucoseSamplesDidChange, object: glucoseStore)
+        notified.isInverted = true
+        let added = try await glucoseStore.addGlucoseSamples([sample])
+        await fulfillment(of: [notified], timeout: 0.5)
+        XCTAssertTrue(added.isEmpty)
+    }
 }
 
 class GlucoseStoreDuplicateSampleTests: XCTestCase {
