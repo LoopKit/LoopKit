@@ -64,17 +64,43 @@ extension ExponentialInsulinModelPreset {
     }
     
     public var model: InsulinModel {
-        return ExponentialInsulinModel(actionDuration: actionDuration, peakActivityTime: peakActivity, delay: delay)
+        return exponentialModel
+    }
+
+    // Built once per preset: percentEffectRemaining runs for every dose at every forecast step.
+    private var exponentialModel: ExponentialInsulinModel {
+        switch self {
+        case .rapidActingAdult:
+            return Self.rapidActingAdultModel
+        case .rapidActingChild:
+            return Self.rapidActingChildModel
+        case .fiasp:
+            return Self.fiaspModel
+        case .lyumjev:
+            return Self.lyumjevModel
+        case .afrezza:
+            return Self.afrezzaModel
+        }
+    }
+
+    private static let rapidActingAdultModel = rapidActingAdult.makeModel()
+    private static let rapidActingChildModel = rapidActingChild.makeModel()
+    private static let fiaspModel = fiasp.makeModel()
+    private static let lyumjevModel = lyumjev.makeModel()
+    private static let afrezzaModel = afrezza.makeModel()
+
+    private func makeModel() -> ExponentialInsulinModel {
+        ExponentialInsulinModel(actionDuration: actionDuration, peakActivityTime: peakActivity, delay: delay)
     }
 }
 
 
 extension ExponentialInsulinModelPreset: InsulinModel {
     public var effectDuration: TimeInterval {
-        return model.effectDuration
+        return exponentialModel.effectDuration
     }
 
     public func percentEffectRemaining(at time: TimeInterval) -> Double {
-        return model.percentEffectRemaining(at: time)
+        return exponentialModel.percentEffectRemaining(at: time)
     }
 }

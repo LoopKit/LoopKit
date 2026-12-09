@@ -332,6 +332,11 @@ extension GlucoseStore {
             return objects.map { StoredGlucoseSample(managedObject: $0) }
         }
 
+        // A CGM's backfill repeats readings already stored.
+        guard !storedSamples.isEmpty else {
+            return []
+        }
+
         await self.handleUpdatedGlucoseData()
         return storedSamples
     }
