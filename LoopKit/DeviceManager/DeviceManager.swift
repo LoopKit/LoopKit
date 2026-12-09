@@ -191,6 +191,10 @@ public protocol ExclusiveDeviceControl: DeviceConfigurationSharing {
     /// (the host may need to keep its screen or radio awake). Default: false.
     static func takeControlNeedsSearch(adopting configuration: SharedDeviceConfiguration, localState: [String: Any]?) -> Bool
 
+    /// False while this manager has no device to control (for example a patch pump between
+    /// patches): nothing to hand to another controller, and nothing to take back. Default: true.
+    var hasDevice: Bool { get }
+
     /// What this controller knows of the device while it holds it, for the controller that released
     /// it. The kit leaves out keys, pairing and what is local to this controller.
     func exportStateReport() -> DeviceStateReport
@@ -199,14 +203,15 @@ public protocol ExclusiveDeviceControl: DeviceConfigurationSharing {
     /// report. Bring this manager up to date from it in place, keeping what is this controller's own
     /// (its keys, its pairing, its Bluetooth handle). Nothing is booked from it: the other
     /// controller's records carry its delivery. A report without a device leaves this manager
-    /// without one. The host calls it only while control is released, with a report whose
-    /// `managerIdentifier` is this manager's `pluginIdentifier`.
+    /// without one (`hasDevice` false). The host calls it only while control is released, with a
+    /// report whose `managerIdentifier` is this manager's `pluginIdentifier`.
     func syncDeviceState(from report: DeviceStateReport) async
 }
 
 public extension ExclusiveDeviceControl {
     var isControlReady: Bool { true }
     var otherControllerDetectedAt: Date? { nil }
+    var hasDevice: Bool { true }
     static func takeControlNeedsSearch(adopting configuration: SharedDeviceConfiguration, localState: [String: Any]?) -> Bool { false }
 }
 
