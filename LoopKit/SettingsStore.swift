@@ -34,6 +34,12 @@ public class SettingsStore {
     }
     private let lockedLatestSettings: Locked<StoredSettings?>
 
+    private struct HistoryCache {
+        var generation = 0
+        var settings: [StoredSettings]?
+    }
+    private let historyCache = Locked(HistoryCache())
+
     private let store: PersistenceController
     private let expireAfter: TimeInterval
     private let dataAccessQueue = DispatchQueue(label: "com.loopkit.SettingsStore.dataAccessQueue", qos: .utility)
@@ -98,6 +104,7 @@ public class SettingsStore {
                 }
             }
 
+            self.invalidateHistoryCache()
             self.latestSettings = settings
             self.purgeExpiredSettings()
             completion(error)
@@ -131,6 +138,7 @@ public class SettingsStore {
 
         var purgeError: Error?
 
+        defer { invalidateHistoryCache() }
         store.managedObjectContext.performAndWait {
             do {
                 let count = try self.store.managedObjectContext.purgeObjects(of: SettingsObject.self, matching: NSPredicate(format: "date < %@", date as NSDate))
@@ -216,36 +224,43 @@ extension SettingsStore {
     ///   - limit: If non-nill, specify the max number of stored settings to return.
     ///   - returns: A list of `StoredSettings` objects.
     public func getStoredSettings(start: Date? = nil, end: Date? = nil, limit: Int? = nil) async throws -> [StoredSettings] {
-        return try await withCheckedThrowingContinuation({ continuation in
-            self.store.managedObjectContext.performAndWait {
-                let request: NSFetchRequest<SettingsObject> = SettingsObject.fetchRequest()
+        var matching = try settingsHistory().reversed().filter { settings in
+            (start.map { settings.date >= $0 } ?? true) && (end.map { settings.date <= $0 } ?? true)
+        }
+        if let limit, matching.count > limit {
+            matching.removeLast(matching.count - limit)
+        }
+        return matching
+    }
 
-                var predicates = [NSPredicate]()
-                if let start {
-                    predicates.append(NSPredicate(format: "date >= %@", start as NSDate))
-                }
-                if let end {
-                    predicates.append(NSPredicate(format: "date <= %@", end as NSDate))
-                }
-                if predicates.count > 1 {
-                    request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: predicates)
-                } else {
-                    request.predicate = predicates.first
-                }
+    /// All stored settings, oldest first, decoded once and kept until the next write or purge.
+    private func settingsHistory() throws -> [StoredSettings] {
+        let cache = historyCache.value
+        if let settings = cache.settings {
+            return settings
+        }
 
-                request.sortDescriptors = [NSSortDescriptor(key: "date", ascending: false)]
-                if let limit {
-                    request.fetchLimit = limit
-                }
+        var result: Result<[StoredSettings], Error> = .success([])
+        store.managedObjectContext.performAndWait {
+            let request: NSFetchRequest<SettingsObject> = SettingsObject.fetchRequest()
+            request.sortDescriptors = [NSSortDescriptor(key: "date", ascending: true)]
+            result = Result { try self.store.managedObjectContext.fetch(request).compactMap { self.decodeSettings(fromData: $0.data) } }
+        }
+        let settings = try result.get()
 
-                do {
-                    let stored = try self.store.managedObjectContext.fetch(request)
-                    continuation.resume(returning: stored.compactMap { self.decodeSettings(fromData: $0.data) })
-                } catch {
-                    continuation.resume(throwing: error)
-                }
+        historyCache.mutate { current in
+            if current.generation == cache.generation {
+                current.settings = settings
             }
-        })
+        }
+        return settings
+    }
+
+    private func invalidateHistoryCache() {
+        historyCache.mutate { cache in
+            cache.generation += 1
+            cache.settings = nil
+        }
     }
 
     public func executeSettingsQuery(fromQueryAnchor queryAnchor: QueryAnchor?, limit: Int, completion: @escaping (SettingsQueryResult) -> Void) {
@@ -676,6 +691,7 @@ extension SettingsStore {
                 }
                 error = self.store.save()
             }
+            self.invalidateHistoryCache()
 
             guard error == nil else {
                 completion(error)

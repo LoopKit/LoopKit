@@ -98,6 +98,33 @@ class SettingsStorePersistenceTests: PersistenceControllerTestCase, SettingsStor
     
     // MARK: -
 
+    func testGetStoredSettingsSeesWritesAndPurges() async throws {
+        let settingsStore = SettingsStore(store: cacheStore, expireAfter: .hours(24))
+        let now = Date()
+        for hours in [3.0, 2.0, 1.0] {
+            await settingsStore.storeSettings(StoredSettings(date: now.addingTimeInterval(-.hours(hours)), maximumBolus: hours))
+        }
+
+        var stored = try await settingsStore.getStoredSettings()
+        XCTAssertEqual(stored.map(\.maximumBolus), [1, 2, 3])
+        stored = try await settingsStore.getStoredSettings(start: now.addingTimeInterval(-.hours(2.5)), end: now.addingTimeInterval(-.hours(0.5)))
+        XCTAssertEqual(stored.map(\.maximumBolus), [1, 2])
+        stored = try await settingsStore.getStoredSettings(end: now.addingTimeInterval(-.hours(1.5)), limit: 1)
+        XCTAssertEqual(stored.map(\.maximumBolus), [2])
+
+        await settingsStore.storeSettings(StoredSettings(date: now, maximumBolus: 0))
+        stored = try await settingsStore.getStoredSettings(limit: 2)
+        XCTAssertEqual(stored.map(\.maximumBolus), [0, 1])
+
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            settingsStore.purgeSettings(before: now.addingTimeInterval(-.hours(1.5))) { error in
+                if let error { continuation.resume(throwing: error) } else { continuation.resume() }
+            }
+        }
+        stored = try await settingsStore.getStoredSettings()
+        XCTAssertEqual(stored.map(\.maximumBolus), [0, 1])
+    }
+
     func testSettingsObjectEncodable() throws {
         cacheStore.managedObjectContext.performAndWait {
             do {
