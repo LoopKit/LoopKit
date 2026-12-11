@@ -264,7 +264,8 @@ public protocol SmartwatchManagerDelegate: DeviceManagerDelegate {
     ///   and didn't accept it, including uncertain delivery. Every other error
     ///   means nothing was sent to the pump: `.exceedsMaximum` or
     ///   `.refusedByHost` for the host's limits, `.inProgress` while another
-    ///   bolus is being delivered.
+    ///   bolus is being delivered. A refusal for the host's limits is final: there is
+    ///   no way to confirm past it, so a plugin shouldn't offer to.
     /// - Parameter request: The watch request the bolus is for, so a dose in the
     ///   host's history can be traced back to it in the plugin's log; `nil` when
     ///   the plugin has none. `serviceIdentifier` is the plugin's
@@ -305,6 +306,8 @@ public protocol SmartwatchManagerDelegate: DeviceManagerDelegate {
 
     /// Mutes the host's alerts for `duration`, or ends the mute when it's 0. The
     /// host may round the duration up to one it offers or cap it at its maximum.
+    /// Whether critical alerts (urgent low, for example) are muted too is the host's
+    /// own rule for its mute, and a plugin shouldn't promise either to the user.
     ///
     /// - Returns: When the mute ends (now, when it was ended).
     /// - Throws: `SmartwatchActionError`.
