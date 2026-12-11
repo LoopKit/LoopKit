@@ -24,6 +24,7 @@ public enum DeviceStatusElementState: String, Codable, Sendable {
     case normalCGM
     case normalPump
     case warning
+    case busy
 
     public var localizedDescription: String {
         switch self {
@@ -33,6 +34,8 @@ public enum DeviceStatusElementState: String, Codable, Sendable {
             return LocalizedString("Device Status Normal", comment: "Accessibility label for device status normal state")
         case .warning:
             return LocalizedString("Device Status Warning", comment: "Accessibility label for device status warning state")
+        case .busy:
+            return LocalizedString("Device Status Busy", comment: "Accessibility label for device status busy state")
         }
     }
 }
