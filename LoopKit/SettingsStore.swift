@@ -138,7 +138,6 @@ public class SettingsStore {
 
         var purgeError: Error?
 
-        defer { invalidateHistoryCache() }
         store.managedObjectContext.performAndWait {
             do {
                 let count = try self.store.managedObjectContext.purgeObjects(of: SettingsObject.self, matching: NSPredicate(format: "date < %@", date as NSDate))
@@ -150,6 +149,7 @@ public class SettingsStore {
                 purgeError = error
             }
         }
+        invalidateHistoryCache()
 
         if let purgeError = purgeError {
             completion?(purgeError)
