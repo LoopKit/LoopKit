@@ -37,3 +37,26 @@ class SharedPluginConfigurationTests: XCTestCase {
         XCTAssertEqual(decoded.flatMap(SharedPluginConfiguration.init(rawValue:))?.state["data"] as? Data, Data([1, 2]))
     }
 }
+
+class DeviceStateReportTests: XCTestCase {
+
+    func testRawValueRoundTripsAsAPropertyListAndLeavesTheStateOpaque() throws {
+        let asOf = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        let report = DeviceStateReport(managerIdentifier: "Pump", asOf: asOf, state: ["fault": Data([1, 2]), "nested": ["n": 1]])
+
+        let data = try PropertyListSerialization.data(fromPropertyList: report.rawValue, format: .binary, options: 0)
+        let decoded = try PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any]
+        let restored = decoded.flatMap(DeviceStateReport.init(rawValue:))
+
+        XCTAssertEqual(restored?.managerIdentifier, "Pump")
+        XCTAssertEqual(restored?.asOf, asOf)
+        XCTAssertEqual(restored?.state["fault"] as? Data, Data([1, 2]))
+        XCTAssertEqual((restored?.state["nested"] as? [String: Any])?["n"] as? Int, 1)
+    }
+
+    func testAnIncompleteRawValueIsRefused() {
+        XCTAssertNil(DeviceStateReport(rawValue: ["managerIdentifier": "Pump", "state": [:]]))
+        XCTAssertNil(DeviceStateReport(rawValue: ["asOf": Date(), "state": [:]]))
+        XCTAssertNil(DeviceStateReport(rawValue: ["managerIdentifier": "Pump", "asOf": Date()]))
+    }
+}
