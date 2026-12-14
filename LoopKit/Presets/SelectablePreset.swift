@@ -303,6 +303,29 @@ public enum SelectablePreset: Hashable, Identifiable {
         }
     }
 
+    public var editableName: String {
+        get {
+            guard case .custom(let preset) = self,
+                  let emoji = preset.symbol?.textualRepresentation,
+                  !emoji.isEmpty
+            else {
+                return name
+            }
+            return preset.name.isEmpty ? emoji : "\(emoji) \(preset.name)"
+        }
+        set {
+            guard case .custom(var preset) = self else { return }
+            let split = newValue.splitSymbolAndTitle()
+            if let emoji = split.emoji {
+                preset.symbol = .emoji(emoji)
+            } else if preset.symbol?.symbolType == .emoji {
+                preset.symbol = nil
+            }
+            preset.name = split.name
+            self = .custom(preset)
+        }
+    }
+
     public var correctionRange: ClosedRange<LoopQuantity>? {
         get {
             switch self {
@@ -516,6 +539,18 @@ extension PresetDuration {
             formatter.allowedUnits = [.hour, .minute]
             formatter.unitsStyle = .spellOut
             return NSLocalizedString("Active for \(formatter.string(from: duration) ?? "")", comment: "Presets card time duration accessibility label")
+        }
+    }
+}
+
+extension String {
+    func splitSymbolAndTitle() -> (emoji: String?, name: String) {
+        let trimmed = trimmingCharacters(in: .whitespaces)
+        if let first = trimmed.first, first.isEmoji {
+            let name = String(trimmed.dropFirst()).trimmingCharacters(in: .whitespaces)
+            return (emoji: String(first), name: name)
+        } else {
+            return (emoji: nil, name: trimmed)
         }
     }
 }
