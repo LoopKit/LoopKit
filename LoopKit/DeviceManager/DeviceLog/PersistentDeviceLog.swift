@@ -49,10 +49,8 @@ public class PersistentDeviceLog {
         managedObjectContext.persistentStoreCoordinator = persistentContainer.persistentStoreCoordinator
     }
     
-    public func log(managerIdentifier: String, deviceIdentifier: String?, type: DeviceLogEntryType, message: String, completion: ((Error?) -> Void)? = nil) {
-        // Grab timestamp at time of log, in case managedObjectContext is busy
-        let timestamp = Date()
-
+    /// - Parameter timestamp: When the event happened, if earlier than this call.
+    public func log(managerIdentifier: String, deviceIdentifier: String?, type: DeviceLogEntryType, message: String, at timestamp: Date = Date(), completion: ((Error?) -> Void)? = nil) {
         managedObjectContext.perform {
             let entry = DeviceLogEntry(context: self.managedObjectContext)
             entry.managerIdentifier = managerIdentifier
