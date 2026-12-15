@@ -93,6 +93,9 @@ public final class DoseStore {
     }
     private let lockedDevice = Locked<HKDevice?>(nil)
 
+    private let pumpEventBatchLock = NSLock()
+    private var lastPumpEventBatch: Task<Void, Never>?
+
     /// Whether the pump generates events indicating the start of a scheduled basal rate after it had been interrupted.
     public var pumpRecordsBasalProfileStartEvents: Bool = false
 
@@ -620,6 +623,19 @@ extension DoseStore {
      - parameter error: An error object explaining why the events could not be saved.
      */
     public func addPumpEvents(_ events: [NewPumpEvent], lastReconciliation: Date?, replacePendingEvents: Bool = true) async throws {
+        let batch = pumpEventBatchLock.withLock {
+            let previous = lastPumpEventBatch
+            let batch = Task {
+                await previous?.value
+                try await self.storePumpEvents(events, lastReconciliation: lastReconciliation, replacePendingEvents: replacePendingEvents)
+            }
+            lastPumpEventBatch = Task { _ = try? await batch.value }
+            return batch
+        }
+        try await batch.value
+    }
+
+    private func storePumpEvents(_ events: [NewPumpEvent], lastReconciliation: Date?, replacePendingEvents: Bool) async throws {
         lastPumpEventsReconciliation = lastReconciliation
 
         guard events.count > 0 else {
