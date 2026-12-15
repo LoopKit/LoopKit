@@ -915,6 +915,157 @@ class DoseStoreTests: PersistenceControllerTestCase {
         XCTAssertEqual(0.75, doses[2].deliveredUnits!, accuracy: 0.01) // Reservoir
     }
 
+    // A pod deactivation leaves a suspend with no resume. A Medtronic pump added afterwards reports
+    // BasalProfileStart (.basal) events, which do not close it.
+    private func podSuspendThenMedtronicEvents(now: Date, resumeAt resumeDate: Date?) -> [NewPumpEvent] {
+        var events = [
+            NewPumpEvent(date: now - .hours(3), dose: DoseEntry(suspendDate: now - .hours(3)), raw: Data("pod suspend".utf8), title: "Suspend"),
+            NewPumpEvent(date: now - .hours(2), dose: DoseEntry(type: .basal, startDate: now - .hours(2), endDate: now + .hours(22), value: 0.75, unit: .unitsPerHour), raw: Data("mdt basal profile start".utf8), title: "BasalProfileStart"),
+            NewPumpEvent(date: now - .hours(1), dose: DoseEntry(type: .bolus, startDate: now - .hours(1), endDate: now - .hours(1), value: 1.0, unit: .units, deliveredUnits: 1.0), raw: Data("mdt bolus".utf8), title: "Bolus"),
+        ]
+        if let resumeDate {
+            events.insert(NewPumpEvent(date: resumeDate, dose: DoseEntry(resumeDate: resumeDate), raw: Data("resume".utf8), title: "Resume"), at: 1)
+        }
+        return events
+    }
+
+    func testSuspendWithoutResumeCountsLaterBasalDeliveryAsSuspended() async throws {
+        let now = testingDate("2024-10-14 16:37:08 +0000")
+        let doseStore = await defaultStore(testingDate: now)
+        try await doseStore.addPumpEvents(podSuspendThenMedtronicEvents(now: now, resumeAt: nil), lastReconciliation: now)
+
+        let doses = try await doseStore.getNormalizedDoseEntries(start: now - .hours(6))
+
+        let suspend = try XCTUnwrap(doses.first { $0.type == .suspend })
+        XCTAssertEqual(suspend.startDate, now - .hours(3))
+        XCTAssertGreaterThan(suspend.endDate, now + .hours(6))
+        XCTAssertFalse(doses.contains { $0.type == .basal && $0.startDate >= now - .hours(3) && $0.endDate <= now })
+    }
+
+    func testResumeEndsTheSuspendBeforeLaterBasalDelivery() async throws {
+        let now = testingDate("2024-10-14 16:37:08 +0000")
+        let doseStore = await defaultStore(testingDate: now)
+        try await doseStore.addPumpEvents(podSuspendThenMedtronicEvents(now: now, resumeAt: now - .hours(2)), lastReconciliation: now)
+
+        let doses = try await doseStore.getNormalizedDoseEntries(start: now - .hours(6))
+
+        let suspend = try XCTUnwrap(doses.first { $0.type == .suspend })
+        XCTAssertEqual(suspend.endDate, now - .hours(2))
+    }
+
+    func testResumeOpenSuspendEndsTheSuspendWithoutMovingTheHistoryQueryDate() async throws {
+        let now = testingDate("2024-10-14 16:37:08 +0000")
+        let doseStore = await defaultStore(testingDate: now)
+        try await doseStore.addPumpEvents(podSuspendThenMedtronicEvents(now: now, resumeAt: nil), lastReconciliation: now - .hours(1))
+        let queryDate = doseStore.pumpEventQueryAfterDate
+
+        let resumed = try await doseStore.resumeOpenSuspend(at: now - .minutes(10))
+        XCTAssertTrue(resumed)
+
+        let doses = try await doseStore.getNormalizedDoseEntries(start: now - .hours(6), end: now)
+        let suspend = try XCTUnwrap(doses.first { $0.type == .suspend })
+        XCTAssertEqual(suspend.endDate, now - .minutes(10))
+        XCTAssertEqual(doseStore.pumpEventQueryAfterDate, queryDate)
+
+        let ready = expectation(description: "reloaded store ready")
+        let reloadedStore = await DoseStore(cacheStore: cacheStore, provenanceIdentifier: "test", onReady: { _ in ready.fulfill() }, test_currentDate: now)
+        await fulfillment(of: [ready], timeout: 2)
+        XCTAssertEqual(reloadedStore.pumpEventQueryAfterDate, queryDate)
+
+        let resumedAgain = try await doseStore.resumeOpenSuspend(at: now)
+        XCTAssertFalse(resumedAgain)
+    }
+
+    func testResumeOpenSuspendDoesNothingAfterAResumeOrTempBasal() async throws {
+        let now = testingDate("2024-10-14 16:37:08 +0000")
+        let doseStore = await defaultStore(testingDate: now)
+        try await doseStore.addPumpEvents(podSuspendThenMedtronicEvents(now: now, resumeAt: now - .hours(2)), lastReconciliation: now)
+        let afterResume = try await doseStore.resumeOpenSuspend(at: now)
+        XCTAssertFalse(afterResume)
+
+        let temp = NewPumpEvent(date: now - .minutes(5), dose: DoseEntry(type: .tempBasal, startDate: now - .minutes(5), endDate: now + .minutes(25), value: 1.0, unit: .unitsPerHour), raw: Data("temp".utf8), title: "TempBasal")
+        try await doseStore.addPumpEvents([NewPumpEvent(date: now - .minutes(30), dose: DoseEntry(suspendDate: now - .minutes(30)), raw: Data("suspend 2".utf8), title: "Suspend"), temp], lastReconciliation: now)
+        let afterTemp = try await doseStore.resumeOpenSuspend(at: now)
+        XCTAssertFalse(afterTemp)
+    }
+
+    private func removal(_ date: Date) -> NewPumpEvent {
+        NewPumpEvent(date: date, dose: nil, raw: Data("removed \(date)".utf8), title: "Pump Removed", type: .pumpRemoved)
+    }
+
+    func testPumpRemovalEndsTheSuspendAfterAnHour() async throws {
+        let now = testingDate("2024-10-14 16:37:08 +0000")
+        let doseStore = await defaultStore(testingDate: now)
+        let suspend = NewPumpEvent(date: now - .hours(3), dose: DoseEntry(suspendDate: now - .hours(3)), raw: Data("pod suspend".utf8), title: "Suspend")
+        try await doseStore.addPumpEvents([suspend, removal(now - .hours(3))], lastReconciliation: now)
+
+        let doses = try await doseStore.getNormalizedDoseEntries(start: now - .hours(6), end: now)
+        let suspends = doses.filter { $0.type == .suspend }
+        XCTAssertEqual(suspends.count, 1)
+        XCTAssertEqual(suspends.first?.startDate, now - .hours(3))
+        XCTAssertEqual(suspends.first?.endDate, now - .hours(2))
+    }
+
+    func testSecondRemovalWithNoPumpActivityAddsNothing() async throws {
+        let now = testingDate("2024-10-14 16:37:08 +0000")
+        let doseStore = await defaultStore(testingDate: now)
+        try await doseStore.addPumpEvents([removal(now - .hours(3)), removal(now - .hours(1))], lastReconciliation: now)
+
+        let doses = try await doseStore.getNormalizedDoseEntries(start: now - .hours(6), end: now)
+        let suspends = doses.filter { $0.type == .suspend }
+        XCTAssertEqual(suspends.count, 1)
+        XCTAssertEqual(suspends.first?.endDate, now - .hours(2))
+    }
+
+    func testPumpRemovalWithoutASuspendStopsDeliveryForAnHour() async throws {
+        let now = testingDate("2024-10-14 16:37:08 +0000")
+        let doseStore = await defaultStore(testingDate: now)
+        try await doseStore.addPumpEvents([removal(now - .minutes(20))], lastReconciliation: now)
+
+        let doses = try await doseStore.getNormalizedDoseEntries(start: now - .hours(6))
+        let suspend = try XCTUnwrap(doses.first { $0.type == .suspend })
+        XCTAssertEqual(suspend.startDate, now - .minutes(20))
+        XCTAssertEqual(suspend.endDate, now + .minutes(40))
+    }
+
+    func testNewPumpDeliveryEndsTheRemovalSuspendEarly() async throws {
+        let now = testingDate("2024-10-14 16:37:08 +0000")
+        let doseStore = await defaultStore(testingDate: now)
+        let temp = NewPumpEvent(date: now - .minutes(30), dose: DoseEntry(type: .tempBasal, startDate: now - .minutes(30), endDate: now, value: 1.0, unit: .unitsPerHour), raw: Data("temp".utf8), title: "TempBasal")
+        try await doseStore.addPumpEvents([removal(now - .minutes(50)), temp], lastReconciliation: now)
+
+        let doses = try await doseStore.getNormalizedDoseEntries(start: now - .hours(6), end: now)
+        let suspend = try XCTUnwrap(doses.first { $0.type == .suspend })
+        XCTAssertEqual(suspend.endDate, now - .minutes(30))
+    }
+
+    func testRemovalDoesNotEndTheNewPumpsOwnSuspend() async throws {
+        let now = testingDate("2024-10-14 16:37:08 +0000")
+        let doseStore = await defaultStore(testingDate: now)
+        let resume = NewPumpEvent(date: now - .minutes(80), dose: DoseEntry(resumeDate: now - .minutes(80)), raw: Data("new pod resume".utf8), title: "Resume")
+        let suspend = NewPumpEvent(date: now - .minutes(70), dose: DoseEntry(suspendDate: now - .minutes(70)), raw: Data("new pod suspend".utf8), title: "Suspend")
+        try await doseStore.addPumpEvents([removal(now - .minutes(90)), resume, suspend], lastReconciliation: now)
+
+        let doses = try await doseStore.getNormalizedDoseEntries(start: now - .hours(6))
+        let newPumpSuspend = try XCTUnwrap(doses.first { $0.type == .suspend && $0.startDate == now - .minutes(70) })
+        XCTAssertGreaterThan(newPumpSuspend.endDate, now)
+    }
+
+    func testPumpRemovalDoesNotMoveTheHistoryQueryDate() async throws {
+        let now = testingDate("2024-10-14 16:37:08 +0000")
+        let doseStore = await defaultStore(testingDate: now)
+        try await doseStore.addPumpEvents(podSuspendThenMedtronicEvents(now: now, resumeAt: nil), lastReconciliation: now - .hours(1))
+        let queryDate = doseStore.pumpEventQueryAfterDate
+
+        try await doseStore.addPumpEvents([removal(now - .minutes(10))], lastReconciliation: now - .hours(1), replacePendingEvents: false)
+        XCTAssertEqual(doseStore.pumpEventQueryAfterDate, queryDate)
+
+        let ready = expectation(description: "reloaded store ready")
+        let reloadedStore = await DoseStore(cacheStore: cacheStore, provenanceIdentifier: "test", onReady: { _ in ready.fulfill() }, test_currentDate: now)
+        await fulfillment(of: [ready], timeout: 2)
+        XCTAssertEqual(reloadedStore.pumpEventQueryAfterDate, queryDate)
+    }
+
     func testPumpReplacementSeparatesReservoirValues() async throws {
         let now = testingDate("2024-10-14 16:37:08 +0000")
         let doseStore = await defaultStore(testingDate: now)
