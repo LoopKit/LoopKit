@@ -26,6 +26,39 @@ class DoseStoreDelegateMock: DoseStoreDelegate {
     }
 }
 
+class HeldBasalHistoryDoseStoreDelegate: DoseStoreDelegateMock {
+    private let lock = NSLock()
+    private var holdNextCall = false
+    private var heldCall: CheckedContinuation<Void, Never>?
+    var onHeld: (() -> Void)?
+
+    func holdNextBasalHistoryCall() {
+        lock.withLock { holdNextCall = true }
+    }
+
+    func releaseHeldCall() {
+        let continuation = lock.withLock {
+            defer { heldCall = nil }
+            return heldCall
+        }
+        continuation?.resume()
+    }
+
+    override func scheduledBasalHistory(from start: Date, to end: Date) async throws -> [AbsoluteScheduleValue<Double>] {
+        let hold = lock.withLock {
+            defer { holdNextCall = false }
+            return holdNextCall
+        }
+        if hold {
+            await withCheckedContinuation { continuation in
+                lock.withLock { heldCall = continuation }
+                onHeld?()
+            }
+        }
+        return try await super.scheduledBasalHistory(from: start, to: end)
+    }
+}
+
 class DoseStoreTests: PersistenceControllerTestCase {
     
     let doseStoreDelegate = DoseStoreDelegateMock()
@@ -588,6 +621,65 @@ class DoseStoreTests: PersistenceControllerTestCase {
 
         let (_, pumpEvents) = try await doseStore.executePumpEventQuery(fromQueryAnchor: nil, limit: 10)
         XCTAssertEqual(pumpEvents.map(\.componentReplacement), [replacement])
+    }
+
+    func testBolusStoredDuringAnotherBatchSyncIsKept() async throws {
+        let formatter = DateFormatter.descriptionFormatter
+        let f = { (input) in
+            return formatter.date(from: input)!
+        }
+
+        let doseStoreInitialization = expectation(description: "Expect DoseStore to finish initialization")
+        let doseStore = await DoseStore(
+            cacheStore: cacheStore,
+            longestEffectDuration: .hours(4),
+            syncVersion: 1,
+            provenanceIdentifier: Bundle.main.bundleIdentifier!,
+            onReady: { _ in doseStoreInitialization.fulfill() },
+            test_currentDate: f("2018-12-12 18:07:14 +0000")
+        )
+        let delegate = HeldBasalHistoryDoseStoreDelegate()
+        delegate.basal = BasalRateSchedule.generateTimeline(
+            schedules: [(date: f("2018-12-12 00:00:00 +0000"), schedule: BasalRateSchedule(dailyItems: [RepeatingScheduleValue(startTime: 0, value: 1.0)])!)],
+            startDate: f("2018-12-11 00:00:00 +0000"),
+            endDate: f("2018-12-13 00:00:00 +0000")
+        )
+        doseStore.delegate = delegate
+        await fulfillment(of: [doseStoreInitialization], timeout: 30)
+        doseStore.insulinDeliveryStore.test_lastImmutableBasalEndDate = f("2018-12-12 18:00:00 +0000")
+        doseStore.insulinDeliveryStore.test_currentDate = f("2018-12-12 18:07:14 +0000")
+
+        let lastReconciliation = f("2018-12-12 18:07:14 +0000")
+        let raw = Data(hexadecimalString: "01323200ce052a0c12")!
+        let mutableBolus = DoseEntry(type: .bolus, startDate: f("2018-12-12 18:06:00 +0000"), endDate: f("2018-12-12 18:06:40 +0000"), value: 1.0, unit: .units, deliveredUnits: 0.4, isMutable: true)
+        let finalizedBolus = DoseEntry(type: .bolus, startDate: f("2018-12-12 18:06:00 +0000"), endDate: f("2018-12-12 18:06:40 +0000"), value: 1.0, unit: .units, deliveredUnits: 1.0)
+
+        // An empty batch's sync reads the pump events, then waits on the delegate.
+        let held = expectation(description: "basal history call held")
+        delegate.onHeld = { held.fulfill() }
+        delegate.holdNextBasalHistoryCall()
+        let emptyBatch = Task {
+            try await doseStore.addPumpEvents([], lastReconciliation: lastReconciliation)
+        }
+        await fulfillment(of: [held], timeout: 10)
+
+        // The next batch reports a new bolus while that sync is waiting.
+        let bolusBatch = Task {
+            try await doseStore.addPumpEvents([NewPumpEvent(date: mutableBolus.startDate, dose: mutableBolus, raw: raw, title: "Bolus", type: .bolus)], lastReconciliation: lastReconciliation)
+        }
+        try await Task.sleep(for: .milliseconds(500))
+
+        delegate.releaseHeldCall()
+        try await emptyBatch.value
+        try await bolusBatch.value
+
+        var doses = try await doseStore.insulinDeliveryStore.getDoseEntries(includeMutable: true)
+        XCTAssertEqual(doses.filter { $0.type == .bolus }.map(\.isMutable), [true])
+
+        try await doseStore.addPumpEvents([NewPumpEvent(date: finalizedBolus.startDate, dose: finalizedBolus, raw: raw, title: "Bolus", type: .bolus)], lastReconciliation: lastReconciliation)
+
+        doses = try await doseStore.insulinDeliveryStore.getDoseEntries(includeMutable: true)
+        XCTAssertEqual(doses.filter { $0.type == .bolus }.map(\.deliveredUnits), [1.0])
     }
 
     func testBasalInsertionBetweenTempBasals() async throws {
