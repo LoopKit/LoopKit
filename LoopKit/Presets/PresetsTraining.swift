@@ -28,6 +28,7 @@ public class PresetsTrainingCompletion {
     
     public var completedChapters: [PresetsTraining.Chapter: Bool] {
         get {
+            access(keyPath: \.completedChapters)
             guard let rawValue = UserDefaults.standard.string(forKey: "completedPresetTrainingChapters") else {
                 return .default
             }
