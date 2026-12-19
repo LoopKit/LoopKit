@@ -214,8 +214,9 @@ extension MockCGMDataSource.Model: RawRepresentable {
             rawValue["amplitude"] = amplitude.doubleValue(for: unit)
             rawValue["period"] = period
             rawValue["referenceDate"] = referenceDate.timeIntervalSince1970
-        case .scenario(let pastGlucoseValues, let futureGlucoseValues):
-            rawValue["pastGlucoseValues"] = pastGlucoseValues.map(\.rawValue)
+        case .scenario(_, let futureGlucoseValues):
+            // Past samples were delivered when the scenario loaded, and a long scenario's
+            // history would bloat the state (and everything that carries it).
             rawValue["futureGlucoseValues"] = futureGlucoseValues.map(\.rawValue)
         case .noData, .signalLoss, .unreliableData:
             break
