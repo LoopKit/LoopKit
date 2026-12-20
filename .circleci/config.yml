@@ -9,7 +9,7 @@ jobs:
     working_directory: ~/project
     resource_class: m4pro.medium
     macos:
-      xcode: "27.0"
+      xcode: "27.2.0"
     steps:
       - checkout
       - run:
@@ -19,19 +19,20 @@ jobs:
       - store_test_results:
           path: test_output
   package:
+    resource_class: m4pro.medium
     macos:
-      xcode: 16.4
+      xcode: "27.2.0"
     steps:
       - checkout
       - run: rm -rf LoopKit.xcodeproj
       - run:
           name: Build LoopKit Package
           command: |
-            set -o pipefail && xcodebuild build -scheme LoopKit -sdk iphonesimulator18.5 -destination "OS=18.5,name=iPhone 16" | xcpretty
+            set -o pipefail && xcodebuild build -scheme LoopKit -destination "generic/platform=iOS Simulator" | xcpretty
       - run:
           name: Build LoopKitUI Package
           command: |
-            set -o pipefail && xcodebuild build -scheme LoopKitUI -sdk iphonesimulator18.5 -destination "OS=18.5,name=iPhone 16" | xcpretty
+            set -o pipefail && xcodebuild build -scheme LoopKitUI -destination "generic/platform=iOS Simulator" | xcpretty
 #
 # Workflows
 #

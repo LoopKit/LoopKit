@@ -27,6 +27,7 @@ public struct EditPresetView: View {
 
     @State private var trainingCompletion: PresetsTrainingCompletion
     @State private var preset: SelectablePreset
+    @State private var nameText: String
     @State private var navigationPath = NavigationPath()
     @State private var isDurationPickerExpanded = false
     @State private var showingDayPicker: Bool = false
@@ -77,6 +78,7 @@ public struct EditPresetView: View {
         suspendThreshold: @escaping () -> GlucoseThreshold?
     ) {
         self.preset = preset
+        self.nameText = preset.editableName
         self.originalPreset = preset
         self.scheduledRange = scheduledRange
         self.trainingCompletion = trainingCompletion
@@ -259,6 +261,7 @@ public struct EditPresetView: View {
             } message: { alertState in
                 alertMessage(for: alertState)
             }
+            .inputForm(focus: $isTextFieldFocused)
         }
     }
     
@@ -268,10 +271,13 @@ public struct EditPresetView: View {
                 Text("Name")
                 Spacer()
                 if preset.canChangeName {
-                    TextField("", text: $preset.name, prompt: Text("Required"))
+                    TextField("", text: $nameText, prompt: Text("Required"))
                         .multilineTextAlignment(.trailing)
-                        .focused($isTextFieldFocused)
+                        .inputField(focus: $isTextFieldFocused)
                         .foregroundColor(.secondary)
+                        .onChange(of: nameText) { _, newValue in
+                            preset.editableName = newValue
+                        }
                 } else {
                     HStack(spacing: 4) {
                         if case let .activity(activityPreset) = preset {
