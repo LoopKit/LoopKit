@@ -295,14 +295,12 @@ public enum BasalDeliveryState: Equatable {
 
 ### Why this matters beyond the status bar
 
-Loop treats a non-suspended delivery state as **positive evidence that basal is
-running**, and will close an open suspend in dose history on the strength of it.
-
-A suspend is ended by a `.resume` dose, or by a following `.tempBasal` (the "missing
-resume" handling in `DoseEntry.reconciled()`). A `.basal` entry does **not** end one.
-So when a user moves from one pump to another, the old pump's last suspend — a pod
-deactivation, say — can stay open indefinitely under the new pump, because the new pump
-has no resume to report. It simply starts delivering.
+A suspend is ended by a `.resume` dose, by a following `.tempBasal` (the "missing
+resume" handling in `DoseEntry.reconciled()`), or by a `.pumpAdded` event. A `.basal`
+entry does **not** end one. So when a user moves from one pump to another, the old
+pump's last suspend — a pod deactivation, say — would stay open indefinitely under the
+new pump, because the new pump has no resume to report. It simply starts delivering.
+Reporting that start is your job: see "Report when the pump starts" below.
 
 The consequences are not cosmetic. `getNormalizedDoseEntries` stretches an open, mutable
 suspend forward to its end date, or to **now + 6h10m** when it has none. The algorithm
@@ -310,9 +308,11 @@ then treats real basal delivery since the suspend as undelivered *and* assumes n
 for the next six hours. Both errors understate insulin, so Loop predicts higher and
 doses more. That is the unsafe direction.
 
-This is why your initial state has to be real: Loop closes the stale suspend when a pump
-reports that it is delivering, so a fabricated `.active` would close one that is
-genuinely in force.
+This is why your initial state has to be real. Loop does not close a suspend on the
+strength of a status — that is `.pumpAdded`'s job — but the status is still what the
+user sees, what automation reads, and what decides whether you report a suspend at all.
+A driver that hardcodes `.resumed` at setup never reports the suspend the pump is
+actually in, so nothing downstream knows delivery has stopped.
 
 ### What to implement
 
@@ -374,20 +374,65 @@ stops assuming nothing was delivered and treats the gap as scheduled basal. Insu
 user took by some other route during the gap is still invisible to Loop, which is a
 separate problem and not one your driver can solve.
 
-The other half of this is the one above: when the **new** pump or pod starts, its first
-basal delivery state must be real. If it reports delivery, that ends the no-delivery
-window early and closes any suspend the old pump left open.
+The other half of this is the next section: when the **new** pump, pod or patch starts
+delivering, report `.pumpAdded`. That ends the no-delivery window early and closes any
+suspend the old pump left open.
+
+### Report when the pump starts
+
+Removal says delivery became impossible. Nothing says it became possible again: a new
+pump, pod or patch that starts on schedule has no resume to report, because from its own
+point of view nothing was ever suspended. The suspend that needs closing belongs to the
+pump before it.
+
+**When your pump, pod or patch starts delivering scheduled basal, report a
+`PumpEventType.pumpAdded` event at that time.** OmnipodKit reports one when a pod
+finishes setup, next to its Pod Change event; MinimedKit reports one after setup, once it
+has read the pump's real suspend state.
+
+It is the same shape as a removal — an ordinary `NewPumpEvent` through the delegate
+method of §1, with `dose: nil`:
+
+```swift
+let date = Date()
+let event = NewPumpEvent(date: date,
+                         dose: nil,
+                         raw: "Pump Added \(date)".data(using: .utf8)!,
+                         title: title,
+                         type: .pumpAdded)
+try await delegate?.pumpManager(self, hasNewPumpEvents: [event],
+                                lastReconciliation: lastSync,
+                                replacePendingEvents: false)
+```
+
+What Loop does with it:
+
+- **It ends any open suspend at the event's date**, including the hour of no delivery
+  after a `.pumpRemoved`. The gap between the two is the only insulin Loop treats as
+  missing.
+- **A pump that is already suspended when it starts** reports `.pumpAdded` and then its
+  own suspend at the same time. `.pumpAdded` sorts before everything else at the same
+  instant, so the old suspend closes and yours stays open — which is the honest
+  description of both pumps.
+- **It is not a dose.** `DoseType(pumpEventType:)` returns `nil` for it, so it never
+  becomes a `DoseEntry` of yours, and it does not advance your history cursor (below).
+- **Nothing happens if there was nothing open.** Reporting one on a fresh install, with
+  no earlier pump, adds no doses at all — so you don't have to work out whether it is
+  needed.
+
+`raw` still has to be unique and stable (§4): de-duplication works the same way for this
+event as for any other.
 
 ### Some events are deliberately kept out of your history window
 
-Not everything in dose history came off a pump. Loop synthesises the resume that closes
-a stale suspend, and it records a removal itself when a manager is deleted. For driver
-authors:
+Not everything in dose history came off a pump. Loop derives the resume that closes a
+stale suspend from a `.pumpAdded` event, and it records a removal itself when a manager
+is deleted. For driver authors:
 
 - Don't be surprised to find a resume in dose history with no matching event in your own
   records, and don't try to reconcile it away.
-- Neither that resume nor any removal event — yours or Loop's — **advances the date Loop
-  uses as the starting point for your next pump history fetch**. If one did, a driver
+- Neither a pump-added nor a pump-removed event — yours or Loop's — **advances the date
+  Loop uses as the starting point for your next pump history fetch**. If one did, a driver
   that reads history from that date — MinimedKit does — would skip real pump events,
   such as boluses delivered on the new pump before Loop first synced it. All of them are
   excluded by a single predicate, so your next history read still begins after your last
@@ -467,6 +512,8 @@ Two consequences worth internalizing:
       first status I publish onward — never a default chosen at setup time.
 - [ ] If my pump, pod or patch can be removed while my manager stays installed, I report
       a `.pumpRemoved` event, with `dose: nil`, when it comes off.
+- [ ] I report a `.pumpAdded` event, with `dose: nil`, when my pump, pod or patch starts
+      delivering, so a suspend left by the pump before it is closed.
 
 ---
 
