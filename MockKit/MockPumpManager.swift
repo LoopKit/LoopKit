@@ -351,7 +351,11 @@ public final class MockPumpManager: TestingPumpManager {
     private var deliveryTimer: Timer?
     
     public init() {
-        state = MockPumpManagerState(reservoirUnitsRemaining: MockPumpManager.pumpReservoirCapacity)
+        let now = Date()
+        state = MockPumpManagerState(
+            reservoirUnitsRemaining: MockPumpManager.pumpReservoirCapacity,
+            additionalPumpEvents: [NewPumpEvent(date: now, dose: nil, raw: Data("Pump Added \(now.timeIntervalSince1970)".utf8), title: "Pump Added", type: .pumpAdded)]
+        )
         deliveryTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true, block: { [weak self] _ in
             self?.state.finalizeFinishedDoses()
         })
