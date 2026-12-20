@@ -1184,7 +1184,14 @@ extension DoseStore {
         // Ignore any doses that are not a bolus which have not yet ended by the specified date.
         // Also, since we are retrieving dosing history older than basalStart for
         // reconciliation purposes, we need to filter that out after reconciliation.
-        let normalizedDoses = doses.reconciled().filter({ $0.type == .bolus || $0.endDate <= end || $0.isMutable }).filter({ $0.startDate >= basalStart || $0.type == .bolus })
+        // A suspend that ends in the future, after a pump removal, is saved as unfinished so it is updated when it ends.
+        let normalizedDoses = doses.reconciled().map { dose in
+            var dose = dose
+            if dose.type == .suspend && dose.endDate > end {
+                dose.isMutable = true
+            }
+            return dose
+        }.filter({ $0.type == .bolus || $0.endDate <= end || $0.isMutable }).filter({ $0.startDate >= basalStart || $0.type == .bolus })
 
         return normalizedDoses
     }
@@ -1277,7 +1284,7 @@ extension DoseStore {
                 // sort by startDate so downstream binary-search filterDateRange is correct.
                 return doses.map { dose in
                     var dose = dose
-                    if dose.type == .suspend && dose.isMutable {
+                    if dose.type == .suspend && dose.isMutable && dose.endDate <= self.currentDate() {
                         dose.endDate = end ?? self.currentDate() + (.hours(6) + .minutes(10))
                     }
                     return dose
