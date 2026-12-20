@@ -1019,6 +1019,22 @@ class DoseStoreTests: PersistenceControllerTestCase {
         NewPumpEvent(date: date, dose: nil, raw: Data("removed \(date)".utf8), title: "Pump Removed", type: .pumpRemoved)
     }
 
+    func testLegacyDeliveryResumeDoesNotMoveTheHistoryQueryDate() async throws {
+        let now = testingDate("2024-10-14 16:37:08 +0000")
+        let doseStore = await defaultStore(testingDate: now)
+        try await doseStore.addPumpEvents(podSuspendThenMedtronicEvents(now: now, resumeAt: nil), lastReconciliation: now - .hours(1))
+        let queryDate = doseStore.pumpEventQueryAfterDate
+
+        let date = now - .minutes(10)
+        let legacyResume = NewPumpEvent(date: date, dose: DoseEntry(resumeDate: date), raw: Data("legacy resume".utf8), title: "Resume (pump reports delivery)")
+        try await doseStore.addPumpEvents([legacyResume], lastReconciliation: now - .hours(1), replacePendingEvents: false)
+
+        let ready = expectation(description: "reloaded store ready")
+        let reloadedStore = await DoseStore(cacheStore: cacheStore, provenanceIdentifier: "test", onReady: { _ in ready.fulfill() }, test_currentDate: now)
+        await fulfillment(of: [ready], timeout: 2)
+        XCTAssertEqual(reloadedStore.pumpEventQueryAfterDate, queryDate)
+    }
+
     func testPumpRemovalEndsTheSuspendAfterAnHour() async throws {
         let now = testingDate("2024-10-14 16:37:08 +0000")
         let doseStore = await defaultStore(testingDate: now)

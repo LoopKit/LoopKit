@@ -719,11 +719,14 @@ extension DoseStore {
 
     private static let pumpChangeTypes = [PumpEventType.pumpRemoved.rawValue, PumpEventType.pumpAdded.rawValue]
 
-    /// Finalized events from the pump's own history. Pump removals and additions are left out, so they don't
-    /// move `pumpEventQueryAfterDate` past history the pump hasn't reported yet.
+    /// Title of the resumes Loop stored for an open suspend before pump additions replaced them.
+    private static let legacyDeliveryResumeTitle = "Resume (pump reports delivery)"
+
+    /// Finalized events from the pump's own history. Pump removals and additions, and Loop's own legacy resumes,
+    /// are left out, so they don't move `pumpEventQueryAfterDate` past history the pump hasn't reported yet.
     private static let pumpHistoryPredicate = NSPredicate(
-        format: "mutable != true AND (type == nil OR NOT (type IN %@))",
-        pumpChangeTypes
+        format: "mutable != true AND (title == nil OR title != %@) AND (type == nil OR NOT (type IN %@))",
+        legacyDeliveryResumeTitle, pumpChangeTypes
     )
 
     /// How long after a pump is removed nothing is assumed to be delivered. After that, delivery is unknown and
