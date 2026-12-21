@@ -1100,6 +1100,33 @@ class DoseStoreTests: PersistenceControllerTestCase {
         XCTAssertEqual(doses.filter { $0.type == .suspend }.map(\.endDate), [now + .minutes(20)])
     }
 
+    func testRemovalSuspendIsNotSavedBeforeThePumpsOwnSuspendArrives() async throws {
+        let now = testingDate("2024-10-14 16:37:08 +0000")
+        let doseStore = await defaultStore(testingDate: now)
+        try await doseStore.addPumpEvents([removal(now - .minutes(40))], lastReconciliation: now - .minutes(45), replacePendingEvents: false)
+        var saved = try await doseStore.insulinDeliveryStore.getDoseEntries(includeMutable: true)
+        XCTAssertFalse(saved.contains { $0.type == .suspend })
+
+        let suspend = NewPumpEvent(date: now - .minutes(42), dose: DoseEntry(suspendDate: now - .minutes(42)), raw: Data("pod suspend".utf8), title: "Suspend")
+        try await doseStore.addPumpEvents([suspend], lastReconciliation: now - .minutes(45), replacePendingEvents: false)
+        saved = try await doseStore.insulinDeliveryStore.getDoseEntries(includeMutable: true)
+        XCTAssertEqual(saved.filter { $0.type == .suspend }.map(\.startDate), [now - .minutes(42)])
+    }
+
+    func testRemovalWithoutASuspendSavesItsSuspendWhenTheNewPumpDelivers() async throws {
+        let now = testingDate("2024-10-14 16:37:08 +0000")
+        let doseStore = await defaultStore(testingDate: now)
+        try await doseStore.addPumpEvents([removal(now - .minutes(40))], lastReconciliation: now - .minutes(45), replacePendingEvents: false)
+        let tempBasal = NewPumpEvent(date: now - .minutes(20), dose: DoseEntry(type: .tempBasal, startDate: now - .minutes(20), endDate: now - .minutes(10), value: 1, unit: .unitsPerHour), raw: Data("new pump temp".utf8), title: "Temp Basal")
+        try await doseStore.addPumpEvents([tempBasal], lastReconciliation: now, replacePendingEvents: false)
+
+        let saved = try await doseStore.insulinDeliveryStore.getDoseEntries(includeMutable: true)
+        let suspend = try XCTUnwrap(saved.first { $0.type == .suspend })
+        XCTAssertEqual(suspend.startDate, now - .minutes(40))
+        XCTAssertEqual(suspend.endDate, now - .minutes(20))
+        XCTAssertFalse(saved.contains { $0.type != .suspend && $0.endDate > now - .minutes(40) && $0.startDate < now - .minutes(20) })
+    }
+
     func testRemovingASuspendedPumpSavesTheSuspendUntilTheNewPumpResumes() async throws {
         let now = testingDate("2024-10-14 16:37:08 +0000")
         let doseStore = await defaultStore(testingDate: now)
