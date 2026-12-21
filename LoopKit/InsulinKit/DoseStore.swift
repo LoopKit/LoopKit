@@ -1135,10 +1135,12 @@ extension DoseStore {
         let afterBasalStart = NSPredicate(format: "date >= %@ && (doseType != nil || type IN %@)", queryStart as NSDate, DoseStore.pumpChangeTypes)
         let allBoluses = NSPredicate(format: "date >= %@ && doseType == %@", recentStartDate as NSDate, DoseType.bolus.rawValue)
 
-        let doses = try doseEntries(from: getPumpEventObjects(
+        let events = try getPumpEventObjects(
             matching: NSCompoundPredicate(orPredicateWithSubpredicates: [afterBasalStart, allBoluses]),
             chronological: true
-        ))
+        )
+        let doses = doseEntries(from: events)
+        let removals = Set(events.filter { $0.type == .pumpRemoved }.map { $0.syncIdentifier ?? "\($0.date)" })
 
 
 #if DEBUG || IOS_SIMULATOR || targetEnvironment(simulator)
@@ -1153,7 +1155,15 @@ extension DoseStore {
         // Ignore any doses that are not a bolus which have not yet ended by the specified date.
         // Also, since we are retrieving dosing history older than basalStart for
         // reconciliation purposes, we need to filter that out after reconciliation.
-        let normalizedDoses = doses.reconciled().filter({ $0.type == .bolus || $0.endDate <= end || $0.isMutable }).filter({ $0.startDate >= basalStart || $0.type == .bolus })
+        // A pump's own suspend that ends in the future, after a pump removal, is saved as unfinished so it is
+        // updated when it ends. One the removal added waits until it ends: the pump's own suspend may still arrive.
+        let normalizedDoses = doses.reconciled().map { dose in
+            var dose = dose
+            if dose.type == .suspend && dose.endDate > end && !removals.contains(dose.syncIdentifier ?? "") {
+                dose.isMutable = true
+            }
+            return dose
+        }.filter({ $0.type == .bolus || $0.endDate <= end || $0.isMutable }).filter({ $0.startDate >= basalStart || $0.type == .bolus })
 
         return normalizedDoses
     }
@@ -1226,6 +1236,17 @@ extension DoseStore {
             do {
                 var doses: [DoseEntry]
 
+                // A saved unfinished suspend from a pump removal ends at the time its pump events give it.
+                let unfinishedSuspends = Set(insulinDeliveryDoses.filter { $0.type == .suspend && $0.isMutable }.compactMap(\.syncIdentifier))
+                var suspendEnds: [String: Date] = [:]
+                if !unfinishedSuspends.isEmpty {
+                    for dose in try self.getNormalizedPumpEventDoseEntries(start: start, end: end) where dose.type == .suspend && !dose.isMutable {
+                        if let syncIdentifier = dose.syncIdentifier, unfinishedSuspends.contains(syncIdentifier) {
+                            suspendEnds[syncIdentifier] = dose.endDate
+                        }
+                    }
+                }
+
                 // Reservoir data is used only if it's continuous and the pumpmanager hasn't reconciled since the last reservoir reading
                 if self.areReservoirValuesValid, let reservoirEndDate = self.lastStoredReservoirValue?.startDate, reservoirEndDate > self.lastPumpEventsReconciliation ?? .distantPast {
                     let reservoirDoses = try self.getNormalizedReservoirDoseEntries(start: filteredStart, end: end)
@@ -1247,7 +1268,7 @@ extension DoseStore {
                 return doses.map { dose in
                     var dose = dose
                     if dose.type == .suspend && dose.isMutable {
-                        dose.endDate = end ?? self.currentDate() + (.hours(6) + .minutes(10))
+                        dose.endDate = dose.syncIdentifier.flatMap { suspendEnds[$0] } ?? end ?? self.currentDate() + (.hours(6) + .minutes(10))
                     }
                     return dose
                 }.sorted { $0.startDate < $1.startDate }
