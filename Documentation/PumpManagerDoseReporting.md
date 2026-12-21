@@ -465,11 +465,12 @@ A quick mental model of the pipeline, so the rules above make sense:
 1. `addPumpEvents` sets `lastPumpEventsReconciliation` (always), optionally purges mutable
    events (`replacePendingEvents`), purges events older than the cache window, then
    inserts your batch as `PumpEvent` rows.
-2. `pumpEventQueryAfterDate` — the cursor used by upload/critical-event-log consumers —
-   advances **only when you send finalized (immutable) events**, and is pulled back to
-   the earliest mutable date if a mutable event predates the newest final one. It will
-   not advance past unfinalized data, so nothing mutable is ever reported upstream as
-   final.
+2. `pumpEventQueryAfterDate` — the date Loop hands back to you through
+   `PumpManagerDelegate.startDateToFilterNewPumpEvents(for:)`, so you know where to
+   resume reading your pump's own history (§7) — advances **only when you send finalized
+   (immutable) events**, and is pulled back to the earliest mutable date if a mutable
+   event predates the newest final one. It will not advance past unfinalized data, so you
+   are never asked to resume after events that are still in flight.
 3. `syncPumpEventsToInsulinDeliveryStore(resolveMutable: true)` runs at the end of every
    `addPumpEvents` (including empty-events calls), reconciling mutable doses into the
    InsulinDeliveryStore and soft-deleting any mutable dose you stopped sending.
