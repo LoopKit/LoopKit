@@ -666,7 +666,7 @@ extension DoseStore {
                 let wasProgrammedByPumpUI = event.dose?.wasProgrammedByPumpUI ?? false
                 if isMutable {
                     firstMutableDate = min(event.date, firstMutableDate ?? event.date)
-                } else if event.type != .pumpRemoved {
+                } else if !(event.type?.marksPumpChange ?? false) {
                     lastFinalDate = max(event.date, lastFinalDate ?? event.date)
                 }
 
@@ -717,13 +717,13 @@ extension DoseStore {
         NotificationCenter.default.post(name: DoseStore.valuesDidChange, object: self)
     }
 
-    static let deliveryResumeTitle = "Resume (pump reports delivery)"
+    private static let pumpChangeTypes = [PumpEventType.pumpRemoved.rawValue, PumpEventType.pumpAdded.rawValue]
 
-    /// Finalized events from the pump's own history. Loop's resumes and pump removals are left out, so they don't
+    /// Finalized events from the pump's own history. Pump removals and additions are left out, so they don't
     /// move `pumpEventQueryAfterDate` past history the pump hasn't reported yet.
     private static let pumpHistoryPredicate = NSPredicate(
-        format: "mutable != true AND (title == nil OR title != %@) AND (type == nil OR type != %@)",
-        deliveryResumeTitle, PumpEventType.pumpRemoved.rawValue
+        format: "mutable != true AND (type == nil OR NOT (type IN %@))",
+        pumpChangeTypes
     )
 
     /// How long after a pump is removed nothing is assumed to be delivered. After that, delivery is unknown and
@@ -733,7 +733,8 @@ extension DoseStore {
     /// *This method should only be called from within a managed object context block.*
     ///
     /// Doses from chronological pump events. A pump removal starts a suspend, if there isn't one, which ends
-    /// `noDeliveryAfterPumpRemoval` later unless a new pump has reported its own delivery by then.
+    /// `noDeliveryAfterPumpRemoval` later unless a new pump has been added or reported its own delivery by then.
+    /// A pump addition ends any open suspend.
     private func doseEntries(from events: [PumpEvent]) -> [DoseEntry] {
         var doses: [DoseEntry] = []
         var suspended = false
@@ -746,6 +747,17 @@ extension DoseStore {
                 doses.append(pending.resume)
                 removal = nil
                 suspended = false
+            }
+
+            if event.type == .pumpAdded {
+                if suspended {
+                    let syncIdentifier = event.syncIdentifier ?? "\(event.date)"
+                    doses.append(DoseEntry(type: .resume, startDate: event.date, value: 0, unit: .units, syncIdentifier: syncIdentifier))
+                }
+                removal = nil
+                removed = false
+                suspended = false
+                continue
             }
 
             if event.type == .pumpRemoved {
@@ -790,49 +802,6 @@ extension DoseStore {
         }
         return doses
     }
-
-    /// Ends a suspend that no resume or temp basal has closed, for a pump that reports it is delivering basal.
-    ///
-    /// The resume is not pump history, so it doesn't move `pumpEventQueryAfterDate`.
-    ///
-    /// - Returns: Whether a resume was added
-    @discardableResult
-    public func resumeOpenSuspend(at date: Date) async throws -> Bool {
-        let added = try await persistenceController.managedObjectContext.perform {
-            let lastDeliveryChange = try self.getPumpEventObjects(
-                matching: NSPredicate(format: "doseType IN %@ AND date <= %@", [DoseType.suspend, .resume, .tempBasal].map(\.rawValue), date as NSDate),
-                chronological: false,
-                limit: 5
-            ).first
-
-            guard lastDeliveryChange?.doseType == .suspend else {
-                return false
-            }
-
-            let object = PumpEvent(context: self.persistenceController.managedObjectContext)
-            object.date = date
-            object.raw = Data("\(DoseStore.deliveryResumeTitle) \(date.timeIntervalSince1970)".utf8)
-            object.title = DoseStore.deliveryResumeTitle
-            object.type = .resume
-            object.dose = DoseEntry(resumeDate: date)
-
-            if let error = self.persistenceController.save() {
-                throw error
-            }
-            return true
-        }
-
-        guard added else {
-            return false
-        }
-
-        self.log.default("Resumed open suspend at %{public}@ because the pump reports delivery", String(describing: date))
-        try await syncPumpEventsToInsulinDeliveryStore(resolveMutable: true)
-        self.delegate?.doseStoreHasUpdatedPumpEventData(self)
-        NotificationCenter.default.post(name: DoseStore.valuesDidChange, object: self)
-        return true
-    }
-
 
     public func deletePumpEvent(_ event: PersistedPumpEvent, completion: @escaping (_ error: DoseStoreError?) -> Void) {
         persistenceController.managedObjectContext.perform {
@@ -1125,7 +1094,7 @@ extension DoseStore {
         let queryStart = start.addingTimeInterval(-pumpEventReconciliationWindow)
 
         let doses = try doseEntries(from: getPumpEventObjects(
-            matching: NSPredicate(format: "date >= %@ && (doseType != nil || type == %@)", queryStart as NSDate, PumpEventType.pumpRemoved.rawValue),
+            matching: NSPredicate(format: "date >= %@ && (doseType != nil || type IN %@)", queryStart as NSDate, DoseStore.pumpChangeTypes),
             chronological: true
         ))
         // reconciled() can emit doses out of startDate order (boluses are appended
@@ -1163,7 +1132,7 @@ extension DoseStore {
         // resumption of temp basal after suspend/resume.
         let queryStart = basalStart.addingTimeInterval(-pumpEventReconciliationWindow)
 
-        let afterBasalStart = NSPredicate(format: "date >= %@ && (doseType != nil || type == %@)", queryStart as NSDate, PumpEventType.pumpRemoved.rawValue)
+        let afterBasalStart = NSPredicate(format: "date >= %@ && (doseType != nil || type IN %@)", queryStart as NSDate, DoseStore.pumpChangeTypes)
         let allBoluses = NSPredicate(format: "date >= %@ && doseType == %@", recentStartDate as NSDate, DoseType.bolus.rawValue)
 
         let doses = try doseEntries(from: getPumpEventObjects(
