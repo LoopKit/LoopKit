@@ -1086,6 +1086,20 @@ class DoseStoreTests: PersistenceControllerTestCase {
         XCTAssertEqual(doses.filter { $0.type == .suspend }.map(\.endDate), [now + .minutes(20)])
     }
 
+    func testRemovingASuspendedPumpEndsTheSavedSuspendAfterAnHourWithNoNewPump() async throws {
+        let now = testingDate("2024-10-14 16:37:08 +0000")
+        let doseStore = await defaultStore(testingDate: now)
+        try await suspendThenRemoval(now: now, into: doseStore)
+
+        let later = now + .hours(3)
+        let ready = expectation(description: "later store ready")
+        let laterStore = await DoseStore(cacheStore: cacheStore, provenanceIdentifier: "test", onReady: { _ in ready.fulfill() }, test_currentDate: later)
+        await fulfillment(of: [ready], timeout: 2)
+
+        let doses = try await laterStore.getNormalizedDoseEntries(start: now - .hours(6))
+        XCTAssertEqual(doses.filter { $0.type == .suspend }.map(\.endDate), [now + .minutes(20)])
+    }
+
     func testRemovingASuspendedPumpSavesTheSuspendUntilTheNewPumpResumes() async throws {
         let now = testingDate("2024-10-14 16:37:08 +0000")
         let doseStore = await defaultStore(testingDate: now)

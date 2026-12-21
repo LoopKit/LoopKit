@@ -1264,6 +1264,17 @@ extension DoseStore {
             do {
                 var doses: [DoseEntry]
 
+                // A saved unfinished suspend from a pump removal ends at the time its pump events give it.
+                let unfinishedSuspends = Set(insulinDeliveryDoses.filter { $0.type == .suspend && $0.isMutable }.compactMap(\.syncIdentifier))
+                var suspendEnds: [String: Date] = [:]
+                if !unfinishedSuspends.isEmpty {
+                    for dose in try self.getNormalizedPumpEventDoseEntries(start: start, end: end) where dose.type == .suspend && !dose.isMutable {
+                        if let syncIdentifier = dose.syncIdentifier, unfinishedSuspends.contains(syncIdentifier) {
+                            suspendEnds[syncIdentifier] = dose.endDate
+                        }
+                    }
+                }
+
                 // Reservoir data is used only if it's continuous and the pumpmanager hasn't reconciled since the last reservoir reading
                 if self.areReservoirValuesValid, let reservoirEndDate = self.lastStoredReservoirValue?.startDate, reservoirEndDate > self.lastPumpEventsReconciliation ?? .distantPast {
                     let reservoirDoses = try self.getNormalizedReservoirDoseEntries(start: filteredStart, end: end)
@@ -1284,8 +1295,8 @@ extension DoseStore {
                 // sort by startDate so downstream binary-search filterDateRange is correct.
                 return doses.map { dose in
                     var dose = dose
-                    if dose.type == .suspend && dose.isMutable && dose.endDate <= self.currentDate() {
-                        dose.endDate = end ?? self.currentDate() + (.hours(6) + .minutes(10))
+                    if dose.type == .suspend && dose.isMutable {
+                        dose.endDate = dose.syncIdentifier.flatMap { suspendEnds[$0] } ?? end ?? self.currentDate() + (.hours(6) + .minutes(10))
                     }
                     return dose
                 }.sorted { $0.startDate < $1.startDate }
