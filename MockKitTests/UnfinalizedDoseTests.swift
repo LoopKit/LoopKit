@@ -217,6 +217,19 @@ class UnfinalizedDoseTests: XCTestCase {
         XCTAssertEqual(unfinalizedTBR.rate, rate)
     }
 
+    func testRawValueWithDoseIdSurvivesPropertyListRoundTrip() throws {
+        let doseId = UUID()
+        let bolus = UnfinalizedDose(bolusAmount: 2.4,
+                                    startTime: Date(),
+                                    duration: .minutes(1),
+                                    doseId: doseId)
+        let data = try PropertyListSerialization.data(fromPropertyList: bolus.rawValue, format: .binary, options: 0)
+        let rawValue = try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? UnfinalizedDose.RawValue)
+        let restored = try XCTUnwrap(UnfinalizedDose(rawValue: rawValue))
+        XCTAssertEqual(restored.doseId, doseId)
+        XCTAssertEqual(restored.units, 2.4)
+    }
+
     func testDoseEntryInitFromUnfinalizedBolus() {
         let amount = 3.5
         let now = Date()
