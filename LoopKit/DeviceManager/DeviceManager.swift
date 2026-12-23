@@ -13,7 +13,8 @@ public protocol DeviceManagerDelegate: AlertIssuer, PersistedAlertStore {
     /// entries in the order it receives them.
     func deviceManager(_ manager: DeviceManager, logEventForDeviceIdentifier deviceIdentifier: String?, type: DeviceLogEntryType, message: String, completion: ((Error?) -> Void)?)
 
-    /// An `ExclusiveDeviceControl` device's link is up and the device has answered. Optional.
+    /// An `ExclusiveDeviceControl` device's link is up and the device has answered. This can also be
+    /// sent while the device is being paired, before its setup is complete. Optional.
     func deviceManagerControlDidBecomeReady(_ manager: DeviceManager) async
 
     /// Records an event with the app's analytics services. Called from any thread, and not awaited.
