@@ -18,7 +18,7 @@ extension View {
     }
 
     /// Install on the page containing the fields so scrolling content avoids the entire action bar.
-    /// Apply before `actionAreaInset` so the page's footer stays behind the keyboard.
+    /// Apply before `actionAreaInset` so the toolbar and page footer each reserve space.
     public func keyboardToolbar(isFocused: Bool, next: (() -> Void)? = nil, dismiss: @escaping () -> Void) -> some View {
         modifier(KeyboardToolbar(isFocused: isFocused, next: next, dismiss: dismiss))
     }
