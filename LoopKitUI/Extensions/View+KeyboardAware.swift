@@ -8,7 +8,17 @@
 
 import SwiftUI
 
+extension EnvironmentValues {
+    @Entry var keyboardDismissButtonStyle: KeyboardDismissButtonStyle = .text
+}
+
 extension View {
+    /// Chooses the dismissal appearance for SwiftUI input forms and LoopKit row fields.
+    /// Next actions and keyboard controls before iOS 26 use text labels.
+    public func keyboardDismissButtonStyle(_ style: KeyboardDismissButtonStyle) -> some View {
+        environment(\.keyboardDismissButtonStyle, style)
+    }
+
     public func onKeyboardStateChange(perform updateForKeyboardState: @escaping (_ keyboardHeight: Keyboard.State) -> Void) -> some View {
         onReceive(Keyboard.shared.$state, perform: updateForKeyboardState)
     }
@@ -18,13 +28,15 @@ extension View {
     }
 
     /// Install on the page containing the fields so scrolling content avoids the entire action bar.
-    /// Apply before `actionAreaInset` so the page's footer stays behind the keyboard.
+    /// Apply before `actionAreaInset` so the toolbar and page footer each reserve space.
     public func keyboardToolbar(isFocused: Bool, next: (() -> Void)? = nil, dismiss: @escaping () -> Void) -> some View {
         modifier(KeyboardToolbar(isFocused: isFocused, next: next, dismiss: dismiss))
     }
 }
 
 private struct KeyboardToolbar: ViewModifier {
+    @Environment(\.keyboardDismissButtonStyle) private var dismissStyle
+
     let isFocused: Bool
     let next: (() -> Void)?
     let dismiss: () -> Void
@@ -39,11 +51,7 @@ private struct KeyboardToolbar: ViewModifier {
                     if isFocused {
                         HStack {
                             Spacer()
-                            button
-                                .fontWeight(.semibold)
-                                .foregroundStyle(.primary)
-                                .buttonStyle(.glass)
-                                .controlSize(.regular)
+                            glassButton
                         }
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)
@@ -61,6 +69,25 @@ private struct KeyboardToolbar: ViewModifier {
                     }
                 }
         }
+    }
+
+    @available(iOS 26.0, *)
+    private var glassButton: some View {
+        let kind = KeyboardToolbarButton(hasNext: next != nil, dismissStyle: dismissStyle)
+        return Button(action: next ?? dismiss) {
+            if let symbolName = kind.symbolName {
+                Image(systemName: symbolName)
+            } else {
+                Text(kind.title)
+            }
+        }
+        .fontWeight(.semibold)
+        .foregroundStyle(.primary)
+        .buttonStyle(.glass)
+        .buttonBorderShape(kind.symbolName == nil ? .automatic : .circle)
+        .controlSize(kind.symbolName == nil ? .regular : .large)
+        .accessibilityLabel(Text(kind.title))
+        .accessibilityIdentifier(kind.accessibilityIdentifier)
     }
 
     private var button: some View {

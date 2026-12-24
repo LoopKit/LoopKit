@@ -7,19 +7,36 @@
 
 import UIKit
 
+/// The appearance of the keyboard dismissal action on iOS 26 and later.
+public enum KeyboardDismissButtonStyle {
+    case text
+    case icon
+}
+
 /// The trailing button above the keyboard, shared by SwiftUI and UIKit fields.
 enum KeyboardToolbarButton {
     case done
+    case dismissIcon
     case next
 
-    init(hasNext: Bool) {
-        self = hasNext ? .next : .done
+    init(hasNext: Bool, dismissStyle: KeyboardDismissButtonStyle = .text) {
+        if hasNext {
+            self = .next
+        } else {
+            self = dismissStyle == .icon ? .dismissIcon : .done
+        }
+    }
+
+    var symbolName: String? {
+        self == .dismissIcon ? "keyboard.chevron.compact.down" : nil
     }
 
     var title: String {
         switch self {
         case .done:
             return LocalizedString("Done", comment: "Keyboard toolbar button that dismisses the keyboard")
+        case .dismissIcon:
+            return LocalizedString("Dismiss keyboard", comment: "Accessibility label for the keyboard dismissal button")
         case .next:
             return LocalizedString("Next", comment: "Keyboard toolbar button that moves to the next field")
         }
@@ -27,7 +44,7 @@ enum KeyboardToolbarButton {
 
     var accessibilityIdentifier: String {
         switch self {
-        case .done:
+        case .done, .dismissIcon:
             return "button_KeyboardDone"
         case .next:
             return "button_KeyboardNext"
@@ -36,7 +53,7 @@ enum KeyboardToolbarButton {
 }
 
 private protocol KeyboardActionAccessory: UIView {
-    func update(for textField: UITextField, next: (() -> Void)?)
+    func update(for textField: UITextField, next: (() -> Void)?, dismissStyle: KeyboardDismissButtonStyle)
 }
 
 private final class KeyboardAction {
@@ -64,8 +81,9 @@ public enum KeyboardDismissAccessory {
 
         private let action = KeyboardAction()
         private let button = UIButton(type: .system)
+        private var buttonKind: KeyboardToolbarButton?
 
-        init(for textField: UITextField, next: (() -> Void)?) {
+        init(for textField: UITextField, next: (() -> Void)?, dismissStyle: KeyboardDismissButtonStyle) {
             super.init(frame: .zero)
             autoresizingMask = .flexibleHeight
             backgroundColor = .clear
@@ -83,7 +101,7 @@ public enum KeyboardDismissAccessory {
                 bar.invalidateIntrinsicContentSize()
             }
 
-            update(for: textField, next: next)
+            update(for: textField, next: next, dismissStyle: dismissStyle)
         }
 
         required init?(coder: NSCoder) {
@@ -100,20 +118,29 @@ public enum KeyboardDismissAccessory {
             return view === self ? nil : view
         }
 
-        func update(for textField: UITextField, next: (() -> Void)?) {
+        func update(for textField: UITextField, next: (() -> Void)?, dismissStyle: KeyboardDismissButtonStyle) {
             action.textField = textField
             action.next = next
 
-            guard button.configuration?.title != action.kind.title else { return }
-            button.accessibilityIdentifier = action.kind.accessibilityIdentifier
+            let kind = KeyboardToolbarButton(hasNext: next != nil, dismissStyle: dismissStyle)
+            guard buttonKind != kind else { return }
+            buttonKind = kind
+            button.accessibilityIdentifier = kind.accessibilityIdentifier
+            button.accessibilityLabel = kind.title
             var configuration = UIButton.Configuration.glass()
-            configuration.title = action.kind.title
             configuration.baseForegroundColor = .label
-            configuration.buttonSize = .medium
-            configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
-                var attributes = attributes
-                attributes.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: .systemFont(ofSize: UIFont.labelFontSize, weight: .semibold))
-                return attributes
+            if let symbolName = kind.symbolName {
+                configuration.image = UIImage(systemName: symbolName)
+                configuration.buttonSize = .large
+                configuration.cornerStyle = .capsule
+            } else {
+                configuration.title = kind.title
+                configuration.buttonSize = .medium
+                configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+                    var attributes = attributes
+                    attributes.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: .systemFont(ofSize: UIFont.labelFontSize, weight: .semibold))
+                    return attributes
+                }
             }
             button.configuration = configuration
             invalidateIntrinsicContentSize()
@@ -127,7 +154,7 @@ public enum KeyboardDismissAccessory {
         init(for textField: UITextField, next: (() -> Void)?) {
             super.init(frame: .zero)
             autoresizingMask = .flexibleWidth
-            update(for: textField, next: next)
+            update(for: textField, next: next, dismissStyle: .text)
             sizeToFit()
         }
 
@@ -140,7 +167,7 @@ public enum KeyboardDismissAccessory {
             tintColor = action.textField?.tintColor
         }
 
-        func update(for textField: UITextField, next: (() -> Void)?) {
+        func update(for textField: UITextField, next: (() -> Void)?, dismissStyle _: KeyboardDismissButtonStyle) {
             action.textField = textField
             action.next = next
             tintColor = textField.tintColor
@@ -170,6 +197,10 @@ public enum KeyboardDismissAccessory {
     }
 
     public static func configureDismissal(for textField: UITextField, next: (() -> Void)? = nil) {
+        configureDismissal(for: textField, next: next, dismissStyle: .text)
+    }
+
+    static func configureDismissal(for textField: UITextField, next: (() -> Void)?, dismissStyle: KeyboardDismissButtonStyle) {
         if hasReturnKey(textField) {
             let returnKeyType: UIReturnKeyType = next == nil ? .done : .next
             if textField.returnKeyType != returnKeyType {
@@ -177,11 +208,11 @@ public enum KeyboardDismissAccessory {
             }
         }
         if let accessory = textField.inputAccessoryView as? KeyboardActionAccessory {
-            accessory.update(for: textField, next: next)
+            accessory.update(for: textField, next: next, dismissStyle: dismissStyle)
             return
         }
         if #available(iOS 26.0, *) {
-            textField.inputAccessoryView = KeyboardActionBar(for: textField, next: next)
+            textField.inputAccessoryView = KeyboardActionBar(for: textField, next: next, dismissStyle: dismissStyle)
         } else {
             textField.inputAccessoryView = KeyboardActionToolbar(for: textField, next: next)
         }

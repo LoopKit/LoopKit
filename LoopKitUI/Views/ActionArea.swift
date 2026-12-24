@@ -234,7 +234,7 @@ public extension View {
         inlineAtAccessibilitySizes: Bool = false,
         @ViewBuilder _ barContent: () -> BarContent
     ) -> some View {
-        modifier(SeatedActionAreaInset(
+        modifier(ActionAreaInset(
             barContent: barContent(),
             isPresented: true,
             animationValue: false,
@@ -251,7 +251,7 @@ public extension View {
         inlineAtAccessibilitySizes: Bool = false,
         @ViewBuilder _ barContent: () -> BarContent
     ) -> some View {
-        modifier(SeatedActionAreaInset(
+        modifier(ActionAreaInset(
             barContent: barContent(),
             isPresented: isPresented,
             animationValue: animationValue,
@@ -261,7 +261,7 @@ public extension View {
     }
 }
 
-private struct SeatedActionAreaInset<BarContent: View, Value: Hashable>: ViewModifier {
+private struct ActionAreaInset<BarContent: View, Value: Hashable>: ViewModifier {
     let barContent: BarContent
     let isPresented: Bool
     let animationValue: Value
@@ -269,8 +269,7 @@ private struct SeatedActionAreaInset<BarContent: View, Value: Hashable>: ViewMod
     let inlineAtAccessibilitySizes: Bool
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var keyboard = KeyboardOverlap()
-    @State private var actionAreaHeight: CGFloat = 0
+    @State private var isKeyboardVisible = false
 
     private var showsInlineActionArea: Bool {
         inlineAtAccessibilitySizes && dynamicTypeSize.isAccessibilitySize
@@ -283,10 +282,10 @@ private struct SeatedActionAreaInset<BarContent: View, Value: Hashable>: ViewMod
     func body(content: Content) -> some View {
         // Keep the page in the same hierarchy when Dynamic Type changes, preserving its form state.
         let page = content.environment(\.inlineActionArea, showsInlineActionArea
-            ? AnyView(InlineActionArea(
+            ? AnyView(AnimatedActionArea(
                 barContent: barContent,
                 isPresented: isPresented,
-                isKeyboardVisible: keyboard.isVisible,
+                isKeyboardVisible: isKeyboardVisible,
                 animationValue: animationValue,
                 animatesChanges: animatesChanges
             ))
@@ -294,57 +293,34 @@ private struct SeatedActionAreaInset<BarContent: View, Value: Hashable>: ViewMod
 
         Group {
             if #available(iOS 26.0, *) {
-                page.modifier(GlassActionAreaInset(
-                    barContent: barContent,
-                    keyboard: keyboard,
-                    isPresented: showsPinnedActionArea,
-                    animationValue: animationValue,
-                    animatesChanges: animatesChanges
-                ))
+                page.scrollEdgeEffectHidden(true, for: .bottom)
             } else {
                 page
-                    .safeAreaInset(edge: .bottom, spacing: 0) {
-                        Color.clear
-                            .frame(height: keyboard.coversFooter || !showsPinnedActionArea ? 0 : actionAreaHeight)
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
-                    }
-                    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
-                    .overlay {
-                        if showsPinnedActionArea {
-                            ActionArea { barContent }
-                                .onGeometryChange(for: CGFloat.self) { geometry in
-                                    geometry.size.height
-                                } action: { height in
-                                    actionAreaHeight = height
-                                }
-                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                                .ignoresSafeArea(keyboard.isStrip ? [] : .keyboard, edges: .bottom)
-                                .allowsHitTesting(!keyboard.coversFooter)
-                                .accessibilityHidden(keyboard.coversFooter)
-                        }
-                    }
+            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if #available(iOS 26.0, *) {
+                AnimatedActionArea(
+                    barContent: barContent,
+                    isPresented: showsPinnedActionArea,
+                    isKeyboardVisible: isKeyboardVisible,
+                    animationValue: animationValue,
+                    animatesChanges: animatesChanges
+                )
+                .ignoresSafeArea(.container, edges: .bottom)
+            } else if showsPinnedActionArea {
+                ActionArea { barContent }
             }
         }
         .onKeyboardStateChange { state in
-            keyboard = KeyboardOverlap(height: state.height)
+            if animatesChanges {
+                isKeyboardVisible = state.height > 0
+            }
         }
     }
 }
 
-/// A software keyboard covers the seated footer. A hardware keyboard leaves only a
-/// shortcut or accessory strip on screen, so the footer rises above it instead.
-private struct KeyboardOverlap {
-    private static let maximumStripHeight: CGFloat = 150
-
-    var height: CGFloat = 0
-
-    var isVisible: Bool { height > 0 }
-    var coversFooter: Bool { height > Self.maximumStripHeight }
-    var isStrip: Bool { isVisible && !coversFooter }
-}
-
-private struct InlineActionArea<BarContent: View, Value: Hashable>: View {
+private struct AnimatedActionArea<BarContent: View, Value: Hashable>: View {
     let barContent: BarContent
     let isPresented: Bool
     let isKeyboardVisible: Bool
@@ -359,7 +335,6 @@ private struct InlineActionArea<BarContent: View, Value: Hashable>: View {
     }
 
     var body: some View {
-        // Keep the slot alive while hidden so a footer that arrives later can animate in place.
         VStack(spacing: 0) {
             if isPresented {
                 ActionAreaCard(barContent: barContent, animationValue: animationValue, animatesChanges: animatesChanges)
@@ -367,6 +342,8 @@ private struct InlineActionArea<BarContent: View, Value: Hashable>: View {
             }
         }
         .environment(\.inlineActionArea, nil)
+        .allowsHitTesting(isPresented)
+        .accessibilityHidden(!isPresented)
         .animation(transitionAnimation, value: animationValue)
         .animation(transitionAnimation, value: isPresented)
     }
@@ -387,82 +364,6 @@ private struct ActionAreaCard<BarContent: View, Value: Hashable>: View {
                 .transition(.opacity)
         }
         .contentTransition(animatesChanges ? .opacity : .identity)
-    }
-}
-
-/// Keeps page keyboard avoidance separate from the footer's fixed bottom placement.
-@available(iOS 26.0, *)
-private struct GlassActionAreaInset<BarContent: View, Value: Hashable>: ViewModifier {
-    let barContent: BarContent
-    let keyboard: KeyboardOverlap
-    let isPresented: Bool
-    let animationValue: Value
-    let animatesChanges: Bool
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var footer = FooterLayout()
-
-    private struct FooterLayout: Equatable {
-        var height: CGFloat = 0
-        var containerBottomInset: CGFloat = 0
-    }
-
-    private var transitionAnimation: Animation? {
-        animatesChanges && !reduceMotion && !keyboard.isVisible
-            ? .easeInOut(duration: 0.25) : nil
-    }
-
-    // The page already avoids the container safe area, or the whole strip the footer rests on.
-    private var contentBottomInset: CGFloat {
-        if keyboard.coversFooter { return 0 }
-        if keyboard.isStrip { return footer.height }
-        return max(0, footer.height - footer.containerBottomInset)
-    }
-
-    func body(content: Content) -> some View {
-        ZStack {
-            content
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    Color.clear
-                        .frame(height: contentBottomInset)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                }
-                .scrollEdgeEffectHidden(true, for: .bottom)
-        }
-        .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
-        .overlay {
-            // This reader ignores only the keyboard, so its bottom inset remains the
-            // container's home-indicator clearance even while the keyboard is visible.
-            GeometryReader { geometry in
-                VStack(spacing: 0) {
-                    if isPresented {
-                        ActionAreaCard(barContent: barContent, animationValue: animationValue, animatesChanges: animatesChanges)
-                            .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 12)))
-                    }
-                }
-                .onGeometryChange(for: FooterLayout.self) { footerGeometry in
-                    FooterLayout(height: footerGeometry.size.height, containerBottomInset: geometry.safeAreaInsets.bottom)
-                } action: { layout in
-                    var transaction = Transaction(animation: nil)
-                    transaction.disablesAnimations = true
-                    withTransaction(transaction) {
-                        footer = layout
-                    }
-                }
-                .padding(.bottom, keyboard.isStrip ? keyboard.height : 0)
-                .frame(
-                    width: geometry.size.width,
-                    height: geometry.size.height + geometry.safeAreaInsets.bottom,
-                    alignment: .bottom
-                )
-                .allowsHitTesting(isPresented && !keyboard.coversFooter)
-                .accessibilityHidden(!isPresented || keyboard.coversFooter)
-                .animation(transitionAnimation, value: animationValue)
-                .animation(transitionAnimation, value: isPresented)
-            }
-            .ignoresSafeArea(.keyboard, edges: .bottom)
-        }
     }
 }
 
