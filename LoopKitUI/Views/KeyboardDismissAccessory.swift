@@ -170,11 +170,22 @@ public enum KeyboardDismissAccessory {
     }
 
     public static func configureDismissal(for textField: UITextField, next: (() -> Void)? = nil) {
+        configureDismissal(for: textField, next: next, showsAccessory: true)
+    }
+
+    static func configureDismissal(for textField: UITextField, next: (() -> Void)?, showsAccessory: Bool) {
         if hasReturnKey(textField) {
             let returnKeyType: UIReturnKeyType = next == nil ? .done : .next
             if textField.returnKeyType != returnKeyType {
                 textField.returnKeyType = returnKeyType
             }
+        }
+        if !showsAccessory {
+            if textField.inputAccessoryView is KeyboardActionAccessory {
+                textField.inputAccessoryView = nil
+                if textField.isFirstResponder { textField.reloadInputViews() }
+            }
+            return
         }
         if let accessory = textField.inputAccessoryView as? KeyboardActionAccessory {
             accessory.update(for: textField, next: next)

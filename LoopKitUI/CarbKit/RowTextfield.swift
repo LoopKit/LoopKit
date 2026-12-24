@@ -8,8 +8,20 @@
 
 import SwiftUI
 
+private extension EnvironmentValues {
+    @Entry var isKeyboardDismissAccessoryHidden = false
+}
+
+public extension View {
+    /// Hides the text field's dismiss accessory when the enclosing form provides its own.
+    func keyboardDismissAccessoryHidden(_ hidden: Bool) -> some View {
+        environment(\.isKeyboardDismissAccessoryHidden, hidden)
+    }
+}
+
 /// A text field that supports custom input keyboards, moves the cursor to the end of the text, becomes the first responder when it's the focused row, and loses first responder when it's not
 struct RowTextField: UIViewRepresentable {
+    @Environment(\.isKeyboardDismissAccessoryHidden) private var isKeyboardDismissAccessoryHidden
     @Binding var text: String
     @Binding var isFocused: Bool
     var maxLength: Int? = nil
@@ -35,7 +47,7 @@ struct RowTextField: UIViewRepresentable {
         configuration(textField)
         context.coordinator.next = next
         context.coordinator.prepareForEditing = prepareForEditing
-        KeyboardDismissAccessory.configureDismissal(for: textField, next: next)
+        KeyboardDismissAccessory.configureDismissal(for: textField, next: next, showsAccessory: !isKeyboardDismissAccessoryHidden)
         DispatchQueue.main.async {
             if isFocused && !textField.isFirstResponder {
                 textField.becomeFirstResponder()
