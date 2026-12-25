@@ -143,7 +143,7 @@ extension StoredWorkout {
             activities: workout.workoutActivities.map {
                 Activity(activityType: $0.workoutConfiguration.activityType, startDate: $0.startDate, endDate: $0.endDate)
             },
-            metadata: (workout.metadata ?? [:]).compactMapValues(MetadataValue.init)
+            metadata: (workout.metadata ?? [:]).reduce(into: [:]) { $0[$1.key] = MetadataValue($1.value, key: $1.key) }
         )
     }
 }
@@ -178,6 +178,17 @@ extension StoredWorkout {
 }
 
 extension StoredWorkout.MetadataValue {
+    // HealthKit returns these as integer NSNumbers, not CFBooleans.
+    static let booleanKeys: Set<String> = [HKMetadataKeyIndoorWorkout, HKMetadataKeyCoachedWorkout, HKMetadataKeyGroupFitness, HKMetadataKeyWasUserEntered]
+
+    init?(_ value: Any, key: String) {
+        if Self.booleanKeys.contains(key), let number = value as? NSNumber {
+            self = .bool(number.boolValue)
+        } else {
+            self.init(value)
+        }
+    }
+
     init?(_ value: Any) {
         switch value {
         case let string as String:
