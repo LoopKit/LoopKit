@@ -50,6 +50,9 @@ class ExerciseStoreTests: XCTestCase {
         XCTAssertEqual(StoredWorkout.MetadataValue(Date(timeIntervalSince1970: 0)), .string("1970-01-01T00:00:00.000Z"))
         XCTAssertEqual(StoredWorkout.MetadataValue(HKQuantity(unit: .meter(), doubleValue: 12)), .string("12 m"))
         XCTAssertNil(StoredWorkout.MetadataValue([1, 2]))
+        XCTAssertEqual(StoredWorkout.MetadataValue(0 as NSNumber, key: HKMetadataKeyIndoorWorkout), .bool(false))
+        XCTAssertEqual(StoredWorkout.MetadataValue(1 as NSNumber, key: HKMetadataKeyIndoorWorkout), .bool(true))
+        XCTAssertEqual(StoredWorkout.MetadataValue(1 as NSNumber, key: HKMetadataKeyAverageMETs), .number(1))
     }
 
     func testTimeZoneFromMetadata() {
