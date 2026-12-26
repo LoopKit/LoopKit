@@ -16,6 +16,29 @@ public protocol RemoteDataServiceDelegate: AnyObject {
     func fetchDeviceLogs(startDate: Date, endDate: Date) async throws -> [StoredDeviceLogEntry]
     func getBasalHistory(startDate: Date, endDate: Date) async throws -> [AbsoluteScheduleValue<Double>]
     func automationHistory(from start: Date, to end: Date) async throws -> [AbsoluteScheduleValue<Bool>]
+
+    // A service uses these to judge a remote command against the treatments recorded on this device.
+
+    /// Boluses that ended at or after `start`
+    func getBoluses(start: Date) async throws -> [DoseEntry]
+    /// Carb entries dated at or after `start`
+    func getCarbEntries(start: Date) async throws -> [StoredCarbEntry]
+    /// The bolus the pump reports as in progress, if any
+    func bolusInProgress() async throws -> DoseEntry?
+}
+
+extension RemoteDataServiceDelegate {
+    public func getBoluses(start: Date) async throws -> [DoseEntry] {
+        throw RemoteActionUnsupportedError()
+    }
+
+    public func getCarbEntries(start: Date) async throws -> [StoredCarbEntry] {
+        throw RemoteActionUnsupportedError()
+    }
+
+    public func bolusInProgress() async throws -> DoseEntry? {
+        throw RemoteActionUnsupportedError()
+    }
 }
 
 public protocol RemoteDataService: Service {
