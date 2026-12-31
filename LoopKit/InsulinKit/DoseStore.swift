@@ -1173,13 +1173,16 @@ extension DoseStore {
         // reconciliation purposes, we need to filter that out after reconciliation.
         // A pump's own suspend that ends in the future, after a pump removal, is saved as unfinished so it is
         // updated when it ends. One the removal added waits until it ends: the pump's own suspend may still arrive.
-        let normalizedDoses = doses.reconciled().map { dose in
+        // Kept as separate typed steps: as one chain, Xcode 26.2 gives up type-checking it.
+        let reconciledDoses: [DoseEntry] = doses.reconciled().map { (dose: DoseEntry) -> DoseEntry in
             var dose = dose
             if dose.type == .suspend && dose.endDate > end && !removals.contains(dose.syncIdentifier ?? "") {
                 dose.isMutable = true
             }
             return dose
-        }.filter({ $0.type == .bolus || $0.endDate <= end || $0.isMutable }).filter({ $0.startDate >= basalStart || $0.type == .bolus })
+        }
+        let savableDoses = reconciledDoses.filter { $0.type == .bolus || $0.endDate <= end || $0.isMutable }
+        let normalizedDoses = savableDoses.filter { $0.startDate >= basalStart || $0.type == .bolus }
 
         return normalizedDoses
     }
