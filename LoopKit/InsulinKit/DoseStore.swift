@@ -93,6 +93,8 @@ public final class DoseStore {
     }
     private let lockedDevice = Locked<HKDevice?>(nil)
 
+    public let reportJournal: PumpReportJournal?
+
     private let pumpEventBatchLock = NSLock()
     private var lastPumpEventBatch: Task<Void, Never>?
 
@@ -123,6 +125,7 @@ public final class DoseStore {
     ///   - syncVersion: A version number for determining resolution in de-duplication
     ///   - lastPumpEventsReconciliation: The date the PumpManger last reconciled with the pump
     ///   - provenanceIdentifier: An id to store with new doses, indicating the provenance of the dose, usually the app's bundle identifier.
+    ///   - reportJournal: If given, every pump event batch and reservoir value added is also recorded there, as received.
     ///   - onReady: A closure that will be called after initialization.
     ///   - test_currentDate: Used for testing to mock current time
     public init(
@@ -133,9 +136,11 @@ public final class DoseStore {
         syncVersion: Int = 1,
         lastPumpEventsReconciliation: Date? = nil,
         provenanceIdentifier: String = HKSource.default().bundleIdentifier,
+        reportJournal: PumpReportJournal? = nil,
         onReady: ((DoseStoreError?) -> Void)? = nil,
         test_currentDate: Date? = nil
     ) async {
+        self.reportJournal = reportJournal
         self.insulinDeliveryStore = await InsulinDeliveryStore(
             healthKitSampleStore: healthKitSampleStore,
             cacheStore: cacheStore,
@@ -383,6 +388,7 @@ extension DoseStore {
      */
 
     public func addReservoirValue(_ unitVolume: Double, at date: Date) async throws -> (value: ReservoirValue, previousValue: ReservoirValue?, areStoredValuesContinuous: Bool) {
+        reportJournal?.append(PumpReport(receivedAt: currentDate(), content: .reservoir(units: unitVolume, date: date)))
         return try await self.persistenceController.managedObjectContext.perform {
             // Perform some sanity checking of the new value against the most recent value.
             if let previousValue = self.lastReservoirValue {
@@ -623,6 +629,7 @@ extension DoseStore {
      - parameter error: An error object explaining why the events could not be saved.
      */
     public func addPumpEvents(_ events: [NewPumpEvent], lastReconciliation: Date?, replacePendingEvents: Bool = true) async throws {
+        reportJournal?.append(PumpReport(receivedAt: currentDate(), content: .pumpEvents(events, lastReconciliation: lastReconciliation, replacePendingEvents: replacePendingEvents)))
         let batch = pumpEventBatchLock.withLock {
             let previous = lastPumpEventBatch
             let batch = Task {
@@ -1295,6 +1302,60 @@ extension DoseStore {
         }
     }
 
+    /// Compares each pair of consecutive reservoir readings with the delivery that pump events and the basal
+    /// schedule account for between them. Nothing uses the result for dosing.
+    ///
+    /// A pair is left out if the reservoir rose, or a prime, rewind or pump change falls between the readings.
+    ///
+    /// - Parameter start: The earliest reservoir reading to include
+    /// - Returns: The compared pairs, in chronological order
+    public func getReservoirAccounting(since start: Date) async throws -> [ReservoirAccountingInterval] {
+        guard let delegate else {
+            throw DoseStoreError.configurationError
+        }
+
+        let (readings, doses, breaks) = try await persistenceController.managedObjectContext.perform {
+            let readings = try self.getReservoirObjects(since: start).reversed().map { $0.storedReservoirValue }
+            let events = try self.getPumpEventObjects(
+                matching: NSPredicate(format: "date >= %@", start.addingTimeInterval(-self.pumpEventReconciliationWindow) as NSDate),
+                chronological: true
+            )
+            let doses = self.doseEntries(from: events.filter { $0.dose != nil || $0.type == .pumpRemoved || $0.type == .pumpAdded })
+                .reconciled()
+                .sorted { $0.startDate < $1.startDate }
+            let breaks = events.filter { event in
+                switch event.type {
+                case .prime, .rewind, .replaceComponent, .pumpRemoved, .pumpAdded:
+                    return true
+                default:
+                    return false
+                }
+            }.compactMap { $0.date as Date? }
+            return (readings, doses, breaks)
+        }
+
+        guard let first = readings.first, let last = readings.last, first.startDate < last.startDate else {
+            return []
+        }
+        let basalHistory = try await delegate.scheduledBasalHistory(from: first.startDate, to: last.startDate)
+
+        return zip(readings, readings.dropFirst()).compactMap { (previous, next) in
+            guard next.unitVolume <= previous.unitVolume,
+                  next.startDate > previous.startDate,
+                  !breaks.contains(where: { $0 > previous.startDate && $0 <= next.startDate })
+            else {
+                return nil
+            }
+            return ReservoirAccountingInterval(
+                startDate: previous.startDate,
+                endDate: next.startDate,
+                startVolume: previous.unitVolume,
+                endVolume: next.unitVolume,
+                expectedUnits: doses.unitsDelivered(from: previous.startDate, to: next.startDate, basalHistory: basalHistory)
+            )
+        }
+    }
+
     /// Retrieves most recent bolus
     ///
     /// - Parameters:
@@ -1332,7 +1393,7 @@ extension DoseStore {
             "* device: \(String(describing: device))",
         ]
 
-        let historyStart = Date().addingTimeInterval(-.hours(24))
+        let historyStart = currentDate().addingTimeInterval(-.hours(24))
 
         do {
             report.append("")
@@ -1361,6 +1422,28 @@ extension DoseStore {
             report.append("")
             for entry in entries {
                 report.append("* \(entry)")
+            }
+
+            report.append("")
+            report.append("### getReservoirAccounting")
+            report.append("")
+            let accounting = (try? await getReservoirAccounting(since: historyStart)) ?? []
+            let measured = accounting.reduce(0) { $0 + $1.measuredUnits }
+            let expected = accounting.reduce(0) { $0 + $1.expectedUnits }
+            let largest = accounting.map { abs($0.difference) }.max() ?? 0
+            report.append(String(format: "* intervals: %d, measuredUnits: %.3f, expectedUnits: %.3f, difference: %.3f, largestIntervalDifference: %.3f", accounting.count, measured, expected, measured - expected, largest))
+            report.append("* ReservoirAccountingInterval(startDate, endDate, measuredUnits, expectedUnits, difference)")
+            for interval in accounting {
+                report.append("* \(interval.startDate), \(interval.endDate), " + String(format: "%.3f, %.3f, %.3f", interval.measuredUnits, interval.expectedUnits, interval.difference))
+            }
+
+            if let reportJournal {
+                report.append("")
+                report.append("### PumpReportJournal")
+                report.append("")
+                for line in reportJournal.lines(since: historyStart) {
+                    report.append("* \(line)")
+                }
             }
 
             report.append("")

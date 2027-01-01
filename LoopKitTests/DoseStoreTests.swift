@@ -1295,6 +1295,74 @@ class DoseStoreTests: PersistenceControllerTestCase {
 
         XCTAssertEqual(doseStore.lastReservoirValue?.unitVolume, 11.5)
     }
+
+    func testReservoirAccounting() async throws {
+        let now = testingDate("2026-12-01 12:00:00 +0000")
+        let schedule = BasalRateSchedule(dailyItems: [RepeatingScheduleValue(startTime: 0, value: 1.0)])
+        let doseStore = await defaultStore(testingDate: now, basalRateSchedule: schedule)
+        func at(_ minutes: Double) -> Date { now.addingTimeInterval(.minutes(minutes)) }
+
+        _ = try await doseStore.addReservoirValue(100, at: at(-60))
+        _ = try await doseStore.addReservoirValue(97.5, at: at(-30))
+        // A refill
+        _ = try await doseStore.addReservoirValue(200, at: at(-20))
+        // 10 minutes of basal and nothing else on record, but the reservoir dropped by a unit
+        _ = try await doseStore.addReservoirValue(199, at: at(-10))
+
+        let bolus = DoseEntry(type: .bolus, startDate: at(-50), endDate: at(-49), value: 2, unit: .units, deliveredUnits: 2)
+        try await doseStore.addPumpEvents([NewPumpEvent(date: bolus.startDate, dose: bolus, raw: Data("bolus".utf8), title: "Bolus")], lastReconciliation: now)
+
+        let accounting = try await doseStore.getReservoirAccounting(since: at(-120))
+
+        XCTAssertEqual(accounting.map(\.startDate), [at(-60), at(-20)])
+        XCTAssertEqual(accounting[0].measuredUnits, 2.5, accuracy: 0.0001)
+        XCTAssertEqual(accounting[0].expectedUnits, 2.5, accuracy: 0.0001)
+        XCTAssertEqual(accounting[1].measuredUnits, 1, accuracy: 0.0001)
+        XCTAssertEqual(accounting[1].difference, 1 - 10.0 / 60, accuracy: 0.0001)
+
+        let report = await doseStore.generateDiagnosticReport()
+        XCTAssertTrue(report.contains("* intervals: 2, measuredUnits: 3.500, expectedUnits: 2.667, difference: 0.833, largestIntervalDifference: 0.833"), report)
+    }
+
+    func testReservoirAccountingLeavesOutAPrime() async throws {
+        let now = testingDate("2026-12-01 12:00:00 +0000")
+        let doseStore = await defaultStore(testingDate: now)
+
+        _ = try await doseStore.addReservoirValue(100, at: now.addingTimeInterval(-.minutes(30)))
+        _ = try await doseStore.addReservoirValue(90, at: now.addingTimeInterval(-.minutes(20)))
+        _ = try await doseStore.addReservoirValue(89.9, at: now.addingTimeInterval(-.minutes(10)))
+        let prime = NewPumpEvent(date: now.addingTimeInterval(-.minutes(25)), dose: nil, raw: Data("prime".utf8), title: "Prime", type: .prime)
+        try await doseStore.addPumpEvents([prime], lastReconciliation: now)
+
+        let accounting = try await doseStore.getReservoirAccounting(since: now.addingTimeInterval(-.hours(1)))
+        XCTAssertEqual(accounting.map(\.startDate), [now.addingTimeInterval(-.minutes(20))])
+    }
+
+    func testReportsAreJournaledAsReceived() async throws {
+        let now = testingDate("2026-12-01 12:00:00 +0000")
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let journal = PumpReportJournal(directory: directory)
+        let doseStore = await DoseStore(cacheStore: cacheStore, provenanceIdentifier: "test", reportJournal: journal, test_currentDate: now)
+        doseStore.delegate = doseStoreDelegate
+
+        let bolus = DoseEntry(type: .bolus, startDate: now.addingTimeInterval(-.minutes(5)), endDate: now.addingTimeInterval(-.minutes(4)), value: 2, unit: .units, isMutable: true)
+        let event = NewPumpEvent(date: bolus.startDate, dose: bolus, raw: Data("bolus".utf8), title: "Bolus")
+        let lastReconciliation = now.addingTimeInterval(-.minutes(1))
+
+        try await doseStore.addPumpEvents([event], lastReconciliation: lastReconciliation, replacePendingEvents: false)
+        _ = try await doseStore.addReservoirValue(150, at: lastReconciliation)
+        try await doseStore.addPumpEvents([], lastReconciliation: now)
+
+        XCTAssertEqual(journal.reports(since: .distantPast), [
+            PumpReport(receivedAt: now, content: .pumpEvents([event], lastReconciliation: lastReconciliation, replacePendingEvents: false)),
+            PumpReport(receivedAt: now, content: .reservoir(units: 150, date: lastReconciliation)),
+            PumpReport(receivedAt: now, content: .pumpEvents([], lastReconciliation: now, replacePendingEvents: true)),
+        ])
+
+        let report = await doseStore.generateDiagnosticReport()
+        XCTAssertTrue(report.contains("### PumpReportJournal"))
+    }
 }
 
 class DoseStoreQueryAnchorTests: XCTestCase {
