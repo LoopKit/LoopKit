@@ -13,7 +13,8 @@ public protocol DeviceManagerDelegate: AlertIssuer, PersistedAlertStore {
     /// entries in the order it receives them.
     func deviceManager(_ manager: DeviceManager, logEventForDeviceIdentifier deviceIdentifier: String?, type: DeviceLogEntryType, message: String, completion: ((Error?) -> Void)?)
 
-    /// An `ExclusiveDeviceControl` device's link is up and the device has answered. Optional.
+    /// An `ExclusiveDeviceControl` device's link is up and the device has answered. This can also be
+    /// sent while the device is being paired, before its setup is complete. Optional.
     func deviceManagerControlDidBecomeReady(_ manager: DeviceManager) async
 
     /// Records an event with the app's analytics services. Called from any thread, and not awaited.
@@ -60,23 +61,32 @@ public extension DeviceManager {
 
 // MARK: - Sharing a device with another controller
 
-/// What another controller needs to use a device, plus a header the host can read.
-public struct SharedDeviceConfiguration: RawRepresentable {
+/// A device several controllers use at once (for example a CGM a phone and a watch both read). The
+/// controller that set it up can change its configuration at any time, and the others follow.
+public protocol ShareableDeviceControl: PluginConfigurationSharing, DeviceManager {
+    /// The export this manager was built from changed (for example a new sensor or pairing code). Take
+    /// it on in place, keeping this manager and what it holds open (such as its Bluetooth central).
+    /// The host calls it only on a manager built with `init(adopting:localState:)`, with an export
+    /// whose `managerIdentifier` is this manager's `pluginIdentifier`.
+    func adoptConfiguration(_ configuration: SharedPluginConfiguration)
+}
+
+/// What a controller that held an exclusive device tells the one that released it: facts about the
+/// device at a moment (for example a fault, its delivered total, its alerts and times). Never keys
+/// or pairing: the controller that released the device kept its own.
+public struct DeviceStateReport: RawRepresentable {
     public typealias RawValue = [String: Any]
 
-    /// Which plugin builds from it: the exporting manager's `pluginIdentifier`.
+    /// Which plugin reads it: the reporter's `pluginIdentifier`.
     public let managerIdentifier: String
     /// When it was true.
     public let asOf: Date
-    /// Pumps: the last known delivered total at `asOf`.
-    public let deliveredUnits: Double?
     /// Opaque: only the kit reads it.
     public let state: [String: Any]
 
-    public init(managerIdentifier: String, asOf: Date, deliveredUnits: Double? = nil, state: [String: Any]) {
+    public init(managerIdentifier: String, asOf: Date, state: [String: Any]) {
         self.managerIdentifier = managerIdentifier
         self.asOf = asOf
-        self.deliveredUnits = deliveredUnits
         self.state = state
     }
 
@@ -86,56 +96,17 @@ public struct SharedDeviceConfiguration: RawRepresentable {
               let state = rawValue["state"] as? [String: Any] else {
             return nil
         }
-        self.init(managerIdentifier: managerIdentifier, asOf: asOf,
-                  deliveredUnits: rawValue["deliveredUnits"] as? Double, state: state)
+        self.init(managerIdentifier: managerIdentifier, asOf: asOf, state: state)
     }
 
     public var rawValue: RawValue {
-        var raw: RawValue = ["managerIdentifier": managerIdentifier, "asOf": asOf, "state": state]
-        raw["deliveredUnits"] = deliveredUnits
-        return raw
+        ["managerIdentifier": managerIdentifier, "asOf": asOf, "state": state]
     }
-}
-
-/// A device manager that can export what another controller needs and be built from such an
-/// export. Managers that cannot simply don't conform; callers find it by conditional cast.
-public protocol DeviceConfigurationSharing: DeviceManager {
-    /// Export for another controller. The kit leaves out what is local to this controller.
-    func exportConfiguration() -> SharedDeviceConfiguration
-
-    /// Build a manager from another controller's export ("passed the configuration"), with the
-    /// `localState` an earlier manager of this plugin left here.
-    init?(adopting configuration: SharedDeviceConfiguration, localState: [String: Any]?)
-
-    /// What this controller learned about the device that is its own (for example its Bluetooth
-    /// handle): never in the export, and it should outlive this manager. The host keeps the latest
-    /// value per `pluginIdentifier` (an export's `managerIdentifier`) and passes it to the next
-    /// `init(adopting:localState:)`. Default: nil.
-    var localState: [String: Any]? { get }
-
-    /// Whether the user wants this device shared with another controller (for example a watch reading
-    /// a CGM itself). The host exports only while it is true. Default: true.
-    var isConfigurationSharingEnabled: Bool { get }
-}
-
-public extension DeviceConfigurationSharing {
-    var localState: [String: Any]? { nil }
-    var isConfigurationSharingEnabled: Bool { true }
-}
-
-/// A device several controllers use at once (for example a CGM a phone and a watch both read). The
-/// controller that set it up can change its configuration at any time, and the others follow.
-public protocol ShareableDeviceControl: DeviceConfigurationSharing, DeviceManager {
-    /// The export this manager was built from changed (for example a new sensor or pairing code). Take
-    /// it on in place, keeping this manager and what it holds open (such as its Bluetooth central).
-    /// The host calls it only on a manager built with `init(adopting:localState:)`, with an export
-    /// whose `managerIdentifier` is this manager's `pluginIdentifier`.
-    func adoptConfiguration(_ configuration: SharedDeviceConfiguration)
 }
 
 /// A device whose hardware allows one controller at a time. Release, take and readiness say
 /// nothing about who the controllers are; that is the host's business.
-public protocol ExclusiveDeviceControl: DeviceConfigurationSharing {
+public protocol ExclusiveDeviceControl: PluginConfigurationSharing, DeviceManager {
     /// True while control is released. Persisted by the kit, so a relaunch does not take it back.
     var isControlReleased: Bool { get }
 
@@ -156,13 +127,30 @@ public protocol ExclusiveDeviceControl: DeviceConfigurationSharing {
 
     /// Whether taking control with this export and local state means finding the device first
     /// (the host may need to keep its screen or radio awake). Default: false.
-    static func takeControlNeedsSearch(adopting configuration: SharedDeviceConfiguration, localState: [String: Any]?) -> Bool
+    static func takeControlNeedsSearch(adopting configuration: SharedPluginConfiguration, localState: [String: Any]?) -> Bool
+
+    /// False while this manager has no device to control (for example a patch pump between
+    /// patches): nothing to hand to another controller, and nothing to take back. Default: true.
+    var hasDevice: Bool { get }
+
+    /// What this controller knows of the device while it holds it, for the controller that released
+    /// it. The kit leaves out keys, pairing and what is local to this controller.
+    func exportStateReport() -> DeviceStateReport
+
+    /// Another controller held the device while control was released here, and this is its latest
+    /// report. Bring this manager up to date from it in place, keeping what is this controller's own
+    /// (its keys, its pairing, its Bluetooth handle). Nothing is booked from it: the other
+    /// controller's records carry its delivery. A report without a device leaves this manager
+    /// without one (`hasDevice` false). The host calls it only while control is released, with a
+    /// report whose `managerIdentifier` is this manager's `pluginIdentifier`.
+    func syncDeviceState(from report: DeviceStateReport) async
 }
 
 public extension ExclusiveDeviceControl {
     var isControlReady: Bool { true }
     var otherControllerDetectedAt: Date? { nil }
-    static func takeControlNeedsSearch(adopting configuration: SharedDeviceConfiguration, localState: [String: Any]?) -> Bool { false }
+    var hasDevice: Bool { true }
+    static func takeControlNeedsSearch(adopting configuration: SharedPluginConfiguration, localState: [String: Any]?) -> Bool { false }
 }
 
 public extension DeviceManagerDelegate {

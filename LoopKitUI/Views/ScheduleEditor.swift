@@ -31,6 +31,12 @@ enum SaveConfirmation {
     case notRequired
 }
 
+/// Schedule editors place entries on a 30-minute grid, so a day holds at most 48 of them.
+/// Pump-reported limits above this are clamped rather than trusted.
+public enum ScheduleEditorLimit {
+    public static let maximumEntryCount = 48
+}
+
 struct ScheduleEditor<Value: Equatable, ValueContent: View, ValuePicker: View, ActionAreaContent: View>: View {
     fileprivate enum PresentedAlert {
         case saveConfirmation(AlertContent)
@@ -85,7 +91,7 @@ struct ScheduleEditor<Value: Equatable, ValueContent: View, ValuePicker: View, A
         scheduleItems: Binding<[RepeatingScheduleValue<Value>]>,
         initialScheduleItems: [RepeatingScheduleValue<Value>],
         defaultFirstScheduleItemValue: Value,
-        scheduleItemLimit: Int = 48,
+        scheduleItemLimit: Int = ScheduleEditorLimit.maximumEntryCount,
         saveConfirmation: SaveConfirmation,
         @ViewBuilder valueContent: @escaping (_ value: Value, _ isEditing: Bool) -> ValueContent,
         @ViewBuilder valuePicker: @escaping (_ item: Binding<RepeatingScheduleValue<Value>>, _ availableWidth: CGFloat) -> ValuePicker,
@@ -101,7 +107,7 @@ struct ScheduleEditor<Value: Equatable, ValueContent: View, ValuePicker: View, A
         self.initialScheduleItems = initialScheduleItems
         self._scheduleItems = scheduleItems
         self.defaultFirstScheduleItemValue = defaultFirstScheduleItemValue
-        self.scheduleItemLimit = scheduleItemLimit
+        self.scheduleItemLimit = min(scheduleItemLimit, ScheduleEditorLimit.maximumEntryCount)
         self.saveConfirmation = saveConfirmation
         self.valueContent = valueContent
         self.valuePicker = valuePicker
@@ -119,13 +125,13 @@ struct ScheduleEditor<Value: Equatable, ValueContent: View, ValuePicker: View, A
             .disabled(isSyncing || isAddingNewItem)
             .zIndex(0)
 
-            if isAddingNewItem {
+            if isAddingNewItem, let initialItem = initialNewScheduleItem {
                 DarkenedOverlay()
                     .zIndex(1)
 
                 NewScheduleItemEditor(
                     isPresented: $isAddingNewItem,
-                    initialItem: initialNewScheduleItem,
+                    initialItem: initialItem,
                     selectableTimes: scheduleItems.isEmpty
                         ? .only(.hours(0))
                         : .allExcept(Set(scheduleItems.map { $0.startTime })),
@@ -317,27 +323,27 @@ struct ScheduleEditor<Value: Equatable, ValueContent: View, ValuePicker: View, A
         return true
     }
 
-    private var initialNewScheduleItem: RepeatingScheduleValue<Value> {
-        assert(scheduleItems.count <= scheduleItemLimit)
-
-        if scheduleItems.isEmpty {
+    /// Suggested entry for the add sheet, or nil when every 30-minute slot is already taken.
+    private var initialNewScheduleItem: RepeatingScheduleValue<Value>? {
+        guard let lastItem = scheduleItems.last else {
             return RepeatingScheduleValue(startTime: .hours(0), value: defaultFirstScheduleItemValue)
         }
 
-        if scheduleItems.last!.startTime == .hours(23.5) {
-            let firstItemFollowedByOpening = scheduleItems.adjacentPairs().first(where: { item, next in
-                next.startTime - item.startTime > .minutes(30)
-            })!.0
-            return RepeatingScheduleValue(
-                startTime: firstItemFollowedByOpening.startTime + .minutes(30),
-                value: firstItemFollowedByOpening.value
-            )
-        } else {
-            return RepeatingScheduleValue(
-                startTime: scheduleItems.last!.startTime + .minutes(30),
-                value: scheduleItems.last!.value
-            )
+        // Prefer appending after the last entry; otherwise reuse the first opening in the day.
+        let nextStartTime = lastItem.startTime + .minutes(30)
+        if nextStartTime < .hours(24) {
+            return RepeatingScheduleValue(startTime: nextStartTime, value: lastItem.value)
         }
+
+        guard let itemBeforeOpening = scheduleItems.adjacentPairs().first(where: { item, next in
+            next.startTime - item.startTime > .minutes(30)
+        })?.0 else {
+            return nil
+        }
+        return RepeatingScheduleValue(
+            startTime: itemBeforeOpening.startTime + .minutes(30),
+            value: itemBeforeOpening.value
+        )
     }
 
     private var trailingNavigationItems: some View {
@@ -414,7 +420,7 @@ struct ScheduleEditor<Value: Equatable, ValueContent: View, ValuePicker: View, A
                     .contentShape(Rectangle())
             }
         )
-        .disabled(tableDeletionState != .disabled || scheduleItems.count >= scheduleItemLimit)
+        .disabled(tableDeletionState != .disabled || scheduleItems.count >= scheduleItemLimit || initialNewScheduleItem == nil)
         .accessibilityIdentifier("button_add")
     }
 

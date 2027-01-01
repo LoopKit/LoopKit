@@ -280,10 +280,6 @@ class TemporaryPresetScheduleTests: XCTestCase {
     // MARK: - PresetSymbol rawValue round-trip
 
     func testPresetSymbolEmojiRoundTripsThroughRawValue() {
-        // An emoji symbol has no tint; rawValue omits the tint key, so the
-        // initializer must accept its absence. Regression: it used to require
-        // tint and returned nil for every emoji, dropping the icon over the
-        // watch settings transport.
         let symbol = PresetSymbol.emoji("🏃")
         let restored = PresetSymbol(rawValue: symbol.rawValue)
         XCTAssertNotNil(restored)
@@ -308,5 +304,65 @@ class TemporaryPresetScheduleTests: XCTestCase {
         XCTAssertEqual(restored?.symbolType, .systemImage)
         XCTAssertNil(restored?.tint)
         XCTAssertEqual(restored?.value, "figure.run")
+    }
+
+    // MARK: - Editable preset name (LOOP-5580)
+
+    private func customPreset(symbol: PresetSymbol?, name: String) -> SelectablePreset {
+        .custom(TemporaryPreset(
+            symbol: symbol,
+            name: name,
+            settings: TemporaryPresetSettings(unit: .milligramsPerDeciliter, targetRange: DoubleRange(minValue: 100, maxValue: 115)),
+            duration: .finite(TimeInterval(3600))
+        ))
+    }
+
+    func testEditableNameIncludesEmojiSymbol() {
+        let preset = customPreset(symbol: .emoji("😎"), name: "Lunch)")
+        XCTAssertEqual(preset.editableName, "😎 Lunch)")
+    }
+
+    func testEditableNameWithEmojiOnly() {
+        let preset = customPreset(symbol: .emoji("😎"), name: "")
+        XCTAssertEqual(preset.editableName, "😎")
+    }
+
+    func testEditableNameOmitsNonEmojiSymbol() {
+        let preset = customPreset(symbol: .systemImage("figure.run"), name: "Run")
+        XCTAssertEqual(preset.editableName, "Run")
+    }
+
+    func testSettingEditableNameChangesEmoji() {
+        var preset = customPreset(symbol: .emoji("😎"), name: "Lunch)")
+        preset.editableName = "🍎 Lunch)"
+        XCTAssertEqual(preset.icon, .emoji("🍎"))
+        XCTAssertEqual(preset.name, "Lunch)")
+    }
+
+    func testSettingEditableNameWithoutEmojiRemovesEmoji() {
+        var preset = customPreset(symbol: .emoji("😎"), name: "Lunch)")
+        preset.editableName = "Lunch)"
+        XCTAssertNil(preset.icon)
+        XCTAssertEqual(preset.name, "Lunch)")
+    }
+
+    func testSettingEditableNameWithoutEmojiKeepsNonEmojiSymbol() {
+        var preset = customPreset(symbol: .systemImage("figure.run"), name: "Run")
+        preset.editableName = "Long Run"
+        XCTAssertEqual(preset.icon, .systemImage("figure.run"))
+        XCTAssertEqual(preset.name, "Long Run")
+    }
+
+    func testSettingEditableNameIgnoresLeadingWhitespace() {
+        var preset = customPreset(symbol: nil, name: "")
+        preset.editableName = "  😎Lunch)"
+        XCTAssertEqual(preset.icon, .emoji("😎"))
+        XCTAssertEqual(preset.name, "Lunch)")
+    }
+
+    func testSettingEditableNameLeavesBuiltInPresetsUnchanged() {
+        var preset = SelectablePreset.preMeal(range: LoopQuantity(unit: .milligramsPerDeciliter, doubleValue: 80)...LoopQuantity(unit: .milligramsPerDeciliter, doubleValue: 90))
+        preset.editableName = "😎 Renamed"
+        XCTAssertEqual(preset.name, SelectablePreset.preMealName)
     }
 }

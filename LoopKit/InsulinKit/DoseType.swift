@@ -48,7 +48,7 @@ extension DoseType {
             self = .suspend
         case .tempBasal:
             self = .tempBasal
-        case .alarm, .alarmClear, .prime, .rewind, .replaceComponent, .timeZoneSync:
+        case .alarm, .alarmClear, .prime, .rewind, .replaceComponent, .timeZoneSync, .pumpRemoved, .pumpAdded:
             return nil
         }
     }

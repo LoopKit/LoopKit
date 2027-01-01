@@ -22,6 +22,10 @@ public enum PumpEventType: CaseIterable, Hashable {
     case rewind
     case suspend
     case tempBasal
+    /// The pump, pod or patch was removed, so nothing is delivering until another one reports.
+    case pumpRemoved
+    /// A pump, pod or patch started delivering scheduled basal, ending any suspend left by an earlier one.
+    case pumpAdded
     case timeZoneSync(fromSecondsFromGMT: Int, toSecondsFromGMT: Int)
     case replaceComponent(componentType: ReplaceableComponent)
     
@@ -45,6 +49,10 @@ public enum PumpEventType: CaseIterable, Hashable {
             self = .suspend
         case "TempBasal":
             self = .tempBasal
+        case "PumpRemoved":
+            self = .pumpRemoved
+        case "PumpAdded":
+            self = .pumpAdded
         default:
             if rawValue.starts(with: "Replace"), 
                 let value = ReplaceableComponent(rawValue: String(rawValue.dropFirst(7)))
@@ -83,6 +91,10 @@ public enum PumpEventType: CaseIterable, Hashable {
             return "PumpSuspend"
         case .tempBasal:
             return "TempBasal"
+        case .pumpRemoved:
+            return "PumpRemoved"
+        case .pumpAdded:
+            return "PumpAdded"
         case let .timeZoneSync(fromSecondsToGMT, toSecondsToGMT):
             return "TimeZoneSync|\(fromSecondsToGMT)|\(toSecondsToGMT)"
         case let .replaceComponent(componentType):
@@ -91,7 +103,7 @@ public enum PumpEventType: CaseIterable, Hashable {
     }
     
     public static var allCases: [PumpEventType] {
-        return [.alarm, .alarmClear, .basal, .bolus, .prime, .resume, .rewind, .suspend, .tempBasal, .replaceComponent(componentType: .reservoir), .replaceComponent(componentType: .pump), .replaceComponent(componentType: .infusionSet)]
+        return [.alarm, .alarmClear, .basal, .bolus, .prime, .resume, .rewind, .suspend, .tempBasal, .pumpRemoved, .pumpAdded, .replaceComponent(componentType: .reservoir), .replaceComponent(componentType: .pump), .replaceComponent(componentType: .infusionSet)]
     }
 }
 
@@ -106,6 +118,9 @@ extension PumpEventType {
     /// Provides an ordering between types used for stable, chronological sorting for doses that share the same date.
     var sortOrder: Int {
         switch self {
+        // A new pump starts before anything it reports at the same time, like a suspend
+        case .pumpAdded:
+            return 0
         case .bolus:
             return 1
         // An alarm should happen before a clear
@@ -137,6 +152,15 @@ extension PumpEventType {
             return 12
         case .timeZoneSync:
             return 13
+        case .pumpRemoved:
+            return 14
         }
+    }
+}
+
+extension PumpEventType {
+    /// A pump removal or addition, recorded outside the pump's own history.
+    var marksPumpChange: Bool {
+        self == .pumpRemoved || self == .pumpAdded
     }
 }

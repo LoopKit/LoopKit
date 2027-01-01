@@ -142,15 +142,3 @@ public extension NewCustomPreset {
         )
     }
 }
-
-private extension String {
-    func splitSymbolAndTitle() -> (emoji: String?, name: String) {
-        let trimmed = trimmingCharacters(in: .whitespaces)
-        if let first = trimmed.first, first.isEmoji {
-            let name = String(dropFirst()).trimmingCharacters(in: .whitespaces)
-            return (emoji: String(first), name: name)
-        } else {
-            return (emoji: nil, name: trimmed)
-        }
-    }
-}

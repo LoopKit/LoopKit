@@ -20,7 +20,7 @@ public struct BasalRatesInformationView: View {
     public init(onExit: (() -> Void)?, mode: SettingsPresentationMode = .acceptanceFlow, maximumScheduleEntryCount: Int? = nil) {
         self.onExit = onExit
         self.mode = mode
-        self.maximumScheduleEntryCount = maximumScheduleEntryCount ?? 48
+        self.maximumScheduleEntryCount = min(maximumScheduleEntryCount ?? ScheduleEditorLimit.maximumEntryCount, ScheduleEditorLimit.maximumEntryCount)
     }
     
     public var body: some View {

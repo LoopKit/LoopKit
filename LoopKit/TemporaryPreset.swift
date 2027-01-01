@@ -136,9 +136,6 @@ public struct PresetSymbol: Hashable, Sendable, Codable, RawRepresentable, Expre
 
         self.symbolType = symbolType
         self.value = value
-        // tint is optional and omitted from rawValue when nil (see above), so
-        // it must decode as optional here too — otherwise every tint-less
-        // symbol (all emoji) fails to round-trip and loses its icon.
         if let symbolTintRawValue = rawValue["tint"] as? SymbolTint.RawValue {
             self.tint = SymbolTint(rawValue: symbolTintRawValue)
         } else {

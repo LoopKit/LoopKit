@@ -99,18 +99,17 @@ public struct CreatePresetView: View {
 
     public var body: some View {
         NavigationStack(path: $path) {
-            VStack(spacing: 0) {
-                Form {
-                    InsulinScaleAdjustView(
-                        insulinMultiplier: $preset.insulinMultiplier,
-                        guardrail: Guardrail.presetInsulinNeeds,
-                        impactForInsulinMultiplier: impactForInsulinMultiplier
-                    )
-                }
-
-                actionArea
+            Form {
+                InsulinScaleAdjustView(
+                    insulinMultiplier: $preset.insulinMultiplier,
+                    guardrail: Guardrail.presetInsulinNeeds,
+                    impactForInsulinMultiplier: impactForInsulinMultiplier
+                )
             }
-            .edgesIgnoringSafeArea(.bottom)
+            .actionAreaInset {
+                guardrailWarningIfNecessary
+                actionButton
+            }
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden(true)
             .navigationDestination(for: CreatePresetPage.self) { page in
@@ -180,17 +179,8 @@ public struct CreatePresetView: View {
         Group {
             if let threshold = exceededThreshold {
                 WarningView(title: threshold.insulinNeedsScaleWarningTitle, caption: threshold.insulinNeedsScaleWarningCaption, severity: threshold.severity)
-                    .padding()
             }
         }
-    }
-
-    private var actionArea: some View {
-        VStack(spacing: 0) {
-            guardrailWarningIfNecessary
-            actionButton
-        }
-        .background(Color(.secondarySystemGroupedBackground).shadow(radius: 5))
     }
 
     private var actionButton: some View {
@@ -198,7 +188,6 @@ public struct CreatePresetView: View {
             path.append(CreatePresetPage.correctionRange)
         }
         .buttonStyle(ActionButtonStyle(.primary))
-        .padding()
     }
 }
 
