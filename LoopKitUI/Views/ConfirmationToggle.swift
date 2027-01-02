@@ -91,7 +91,7 @@ public struct ConfirmationToggle<Label: View, ActionLabel: View>: View {
                 Button(
                     role: .cancel,
                     action: {},
-                    label: { Text("Cancel") }
+                    label: { Text(LocalizedString("Cancel", comment: "")) }
                 )
                 
                 Button(

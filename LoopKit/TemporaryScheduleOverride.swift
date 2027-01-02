@@ -47,10 +47,10 @@ public struct ActivityPreset: Hashable, Identifiable, Sendable, RawRepresentable
         
         public var name: String {
             switch self {
-            case .biking: NSLocalizedString("Biking", comment: "biking activity preset name")
-            case .jogging: NSLocalizedString("Jogging", comment: "jogging activity preset name")
-            case .walking: NSLocalizedString("Walking", comment: "walking activity preset name")
-            case .strengthTraining: NSLocalizedString("Strength Training", comment: "strength training activity preset name")
+            case .biking: LocalizedString("Biking", comment: "biking activity preset name")
+            case .jogging: LocalizedString("Jogging", comment: "jogging activity preset name")
+            case .walking: LocalizedString("Walking", comment: "walking activity preset name")
+            case .strengthTraining: LocalizedString("Strength Training", comment: "strength training activity preset name")
             }
         }
         

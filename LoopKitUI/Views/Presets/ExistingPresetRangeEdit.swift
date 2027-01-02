@@ -53,7 +53,7 @@ struct ExistingPresetRangeEdit: View {
     }
 
     var highInsulinNeedsWarningText: String {
-        String(format: NSLocalizedString("For presets with insulin needs of 170%% or greater, %1$@ will set your correction range to 110 mg/dL or higher when this preset is enabled.", comment: "The format string for the high insulin needs preset warning text. (1: app name)"), appName)
+        String(format: LocalizedString("For presets with insulin needs of 170%% or greater, %1$@ will set your correction range to 110 mg/dL or higher when this preset is enabled.", comment: "The format string for the high insulin needs preset warning text. (1: app name)"), appName)
     }
 
     var body: some View {
@@ -73,11 +73,11 @@ struct ExistingPresetRangeEdit: View {
                 CorrectionRangeGuardrailWarning(crossedThresholds: crossedThresholds)
             } else if (editedRange == nil && !presetAdjustsInsulinNeeds) {
                 NoticeView(
-                    title: Text("Set an Adjusted Correction Range"),
-                    caption: Text("With overall insulin needs at 100%, an adjusted correction range is required."))
+                    title: Text(LocalizedString("Set an Adjusted Correction Range", comment: "")),
+                    caption: Text(LocalizedString("With overall insulin needs at 100%, an adjusted correction range is required.", comment: "")))
             } else if requiresHighInsulinNeedsMitigation {
                 WarningView(
-                    title: Text("Correction range adjustment when preset is enabled"),
+                    title: Text(LocalizedString("Correction range adjustment when preset is enabled", comment: "")),
                     caption: Text(highInsulinNeedsWarningText))
             }
             actionButton
@@ -87,13 +87,13 @@ struct ExistingPresetRangeEdit: View {
             trailing: cancelButton
         )
         .navigationBarTitleDisplayMode(.inline)
-        .navigationTitle("Edit Preset")
+        .navigationTitle(LocalizedString("Edit Preset", comment: ""))
     }
 
     private var cancelButton: some View {
         Group {
             if editedRange != range {
-                Button("Cancel") {
+                Button(LocalizedString("Cancel", comment: "")) {
                     dismiss()
                 }
                 .foregroundColor(.blue)
@@ -104,7 +104,7 @@ struct ExistingPresetRangeEdit: View {
 
 
     private var actionButton: some View {
-        Button("Save") {
+        Button(LocalizedString("Save", comment: "")) {
             range = editedRange
             dismiss()
         }
@@ -147,13 +147,13 @@ private struct CorrectionRangeGuardrailWarning: View {
     private func singularWarningTitle(for threshold: SafetyClassification.Threshold) -> Text {
         switch threshold {
         case .minimum, .belowWarning, .belowRecommended:
-            return Text("Low Correction Value", comment: "Title text for the low correction value warning")
+            return Text(LocalizedString("Low Correction Value", comment: "Title text for the low correction value warning"))
         case .aboveRecommended, .aboveWarning, .maximum:
-            return Text("High Correction Value", comment: "Title text for the high correction value warning")
+            return Text(LocalizedString("High Correction Value", comment: "Title text for the high correction value warning"))
         }
     }
 
     private var multipleWarningTitle: Text {
-        Text("Correction Values", comment: "Title text for multi-value correction value warning")
+        Text(LocalizedString("Correction Values", comment: "Title text for multi-value correction value warning"))
     }
 }

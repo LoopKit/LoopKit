@@ -79,7 +79,7 @@ public struct PresetCard: View {
         Text(Image(systemName: "alarm"))
             .font(.footnote)
             .foregroundColor(colorPalette.carbTintColor)
-            .accessibilityLabel(Text("Scheduled reminder"))
+            .accessibilityLabel(Text(LocalizedString("Scheduled reminder", comment: "")))
     }
 
     var presetDuration: some View {

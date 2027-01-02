@@ -51,7 +51,7 @@ public struct EditPresetView: View {
         else { return nil }
         
         return String(
-            format: NSLocalizedString(
+            format: LocalizedString(
                 "Repeats weekly on %1$@ at %2$@",
                 comment: "preset weekly repeat footer (1: repeat day(s)) (2: repeat time)"
             ),
@@ -94,18 +94,18 @@ public struct EditPresetView: View {
         Button {
             showPresetsTrainingSheet()
         } label: {
-            CardSection("Temporary Settings Adjustments", borderColor: .accentColor) {
+            CardSection(LocalizedString("Temporary Settings Adjustments", comment: ""), borderColor: .accentColor) {
                 HStack(spacing: 16) {
                     VStack(alignment: .leading, spacing: 4) {
                         Group {
                             Text(Image(systemName: "info.circle"))
                                 .foregroundStyle(Color.accentColor) +
-                            Text(" Extra Training Needed")
+                            Text(LocalizedString(" Extra Training Needed", comment: ""))
                         }
                         .font(.callout.weight(.semibold))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         
-                        Text("Complete the training to change this preset’s settings. You can still update the details.")
+                        Text(LocalizedString("Complete the training to change this preset’s settings. You can still update the details.", comment: ""))
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.leading)
@@ -127,14 +127,14 @@ public struct EditPresetView: View {
                 navigationPath.append(Destination.editInsulinNeeds)
             }
         } label: {
-            CardSection(preset.isPreMeal || trainingCompletion.isComplete ? "Temporary Settings Adjustments" : nil) {
+            CardSection(preset.isPreMeal || trainingCompletion.isComplete ? LocalizedString("Temporary Settings Adjustments", comment: "") : nil) {
                 InsulinNeedsAdjustmentPreview(
                     insulinPercentage: preset.insulinNeedsScaleFactor,
                     guardrail: Guardrail.presetInsulinNeeds,
                     showDisclosure: preset.canAdjustSensitivity
                 )
                 if (!preset.canAdjustSensitivity) {
-                    (Text(Image(systemName: "info.circle")) + Text(" Overall insulin cannot be adjusted for this preset"))
+                    (Text(Image(systemName: "info.circle")) + Text(LocalizedString(" Overall insulin cannot be adjusted for this preset", comment: "")))
                         .foregroundColor(.secondary)
                         .font(.footnote)
                         .italic()
@@ -186,7 +186,7 @@ public struct EditPresetView: View {
                                     }
                                 } label: {
                                     Group {
-                                        Text(Image(systemName: "arrow.uturn.backward")) + Text(" ") + Text("Revert to recommended values")
+                                        Text(Image(systemName: "arrow.uturn.backward")) + Text(" ") + Text(LocalizedString("Revert to recommended values", comment: ""))
                                     }
                                     .font(.body.weight(.semibold))
                                     .foregroundStyle(Color.accentColor)
@@ -194,7 +194,7 @@ public struct EditPresetView: View {
                                 .buttonStyle(ActionButtonStyle(.secondary))
                             } else {
                                 Group {
-                                    Text(Image(systemName: "checkmark.seal.fill")) + Text(" ") + Text("Recommended starting values")
+                                    Text(Image(systemName: "checkmark.seal.fill")) + Text(" ") + Text(LocalizedString("Recommended starting values", comment: ""))
                                 }
                                 .font(.subheadline)
                                 .foregroundStyle(Color.accentColor)
@@ -266,12 +266,12 @@ public struct EditPresetView: View {
     }
     
     private var presetDetailsCard: some View {
-        CardSection("Preset Details") {
+        CardSection(LocalizedString("Preset Details", comment: "")) {
             HStack {
-                Text("Name")
+                Text(LocalizedString("Name", comment: ""))
                 Spacer()
                 if preset.canChangeName {
-                    TextField("", text: $nameText, prompt: Text("Required"))
+                    TextField("", text: $nameText, prompt: Text(LocalizedString("Required", comment: "Placeholder for required preset name")))
                         .multilineTextAlignment(.trailing)
                         .inputField(focus: $isTextFieldFocused)
                         .foregroundColor(.secondary)
@@ -296,7 +296,7 @@ public struct EditPresetView: View {
         CardSection {
             VStack(alignment: .leading) {
                 HStack {
-                    Text("Duration")
+                    Text(LocalizedString("Duration", comment: "Preset duration label"))
                         .foregroundColor(.primary)
                     Spacer()
                     Group {
@@ -334,7 +334,7 @@ public struct EditPresetView: View {
     }
         
     private var deletePresetButton: some View {
-        Button("Delete Preset") {
+        Button(LocalizedString("Delete Preset", comment: "")) {
             activeAlert = .confirmDelete
         }
         .buttonStyle(ActionButtonStyle(.destructive))
@@ -344,7 +344,7 @@ public struct EditPresetView: View {
     private func schedulingCard(_ proxy: ScrollViewProxy) -> some View {
         CardSection(content:  {
             HStack {
-                Text("Schedule")
+                Text(LocalizedString("Schedule", comment: ""))
                     .font(.body)
                 
                 Spacer()
@@ -376,9 +376,9 @@ public struct EditPresetView: View {
                 Divider()
                 HStack {
                     if preset.repeatOptions != .none {
-                        Text("Next Date")
+                        Text(LocalizedString("Next Date", comment: ""))
                     } else {
-                        Text("Start Date")
+                        Text(LocalizedString("Start Date", comment: ""))
                     }
                     Spacer()
                     DatePicker(
@@ -395,9 +395,9 @@ public struct EditPresetView: View {
                 Divider()
                     .padding(.top, -4)
                 HStack {
-                    Text("Repeat")
+                    Text(LocalizedString("Repeat", comment: ""))
                     Spacer()
-                    Picker("Repeat", selection: Binding<RepeatOption>(
+                    Picker(LocalizedString("Repeat", comment: ""), selection: Binding<RepeatOption>(
                         get: { preset.repeatOptions == .none ? .never : .weekly },
                         set: { newValue in
                             if newValue == .never {
@@ -430,7 +430,7 @@ public struct EditPresetView: View {
                     Divider()
                         .padding(.top, -4)
                     HStack {
-                        Text("Selected days")
+                        Text(LocalizedString("Selected days", comment: ""))
                             .foregroundColor(.primary)
                         HStack {
                             Spacer()
@@ -472,7 +472,7 @@ public struct EditPresetView: View {
     }
 
     private var dismissButton: some View {
-        Button("Done") {
+        Button(LocalizedString("Done", comment: "")) {
             dismiss()
         }.bold()
     }
@@ -491,8 +491,8 @@ public struct EditPresetView: View {
     
     private var alertTitle: String {
         switch activeAlert {
-        case .confirmDelete: return "Delete “\(preset.name)”?"
-        case .trainingIncomplete: return "Extra Training Needed"
+        case .confirmDelete: return String(format: LocalizedString("Delete “%@”?", comment: ""), preset.name)
+        case .trainingIncomplete: return LocalizedString("Extra Training Needed", comment: "")
         case .none: return ""
         }
     }
@@ -508,10 +508,10 @@ public struct EditPresetView: View {
     private func alertActions(for alertState: AlertState) -> some View {
         switch alertState {
         case .confirmDelete:
-            Button("Go Back", role: .cancel) {
+            Button(LocalizedString("Go Back", comment: ""), role: .cancel) {
                 activeAlert = nil
             }
-            Button("Yes, Delete", role: .destructive) {
+            Button(LocalizedString("Yes, Delete", comment: ""), role: .destructive) {
                 do {
                     try onDelete(preset)
                     dismiss()
@@ -520,11 +520,11 @@ public struct EditPresetView: View {
                 }
             }
         case .trainingIncomplete:
-            Button("Start Training") {
+            Button(LocalizedString("Start Training", comment: "")) {
                 showPresetsTrainingSheet()
                 activeAlert = nil
             }
-            Button("Close", role: .cancel) {
+            Button(LocalizedString("Close", comment: ""), role: .cancel) {
                 activeAlert = nil
             }
         }
@@ -534,9 +534,9 @@ public struct EditPresetView: View {
     private func alertMessage(for alertState: AlertState) -> some View {
         switch alertState {
         case .confirmDelete:
-            Text("Are you sure you want to delete this preset?")
+            Text(LocalizedString("Are you sure you want to delete this preset?", comment: ""))
         case .trainingIncomplete:
-            Text("Complete the training to change this preset’s settings.")
+            Text(LocalizedString("Complete the training to change this preset’s settings.", comment: ""))
         }
     }
 }

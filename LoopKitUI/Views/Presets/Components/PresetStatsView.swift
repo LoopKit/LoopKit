@@ -57,7 +57,7 @@ public struct PresetStatsView: View {
 
     var overallInsulinView: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Overall Insulin")
+            Text(LocalizedString("Overall Insulin", comment: ""))
                 .font(.subheadline)
                 .foregroundColor(.secondary)
                 .accessibilitySortPriority(2)
@@ -70,7 +70,7 @@ public struct PresetStatsView: View {
                         .foregroundColor(color)
                 }
 
-                Group { Text(percent).bold() + Text(" of scheduled") }
+                Group { Text(percent).bold() + Text(LocalizedString(" of scheduled", comment: "")) }
                     .font(.subheadline)
                     .accessibilitySortPriority(1)
                     .foregroundStyle(color)
@@ -148,7 +148,7 @@ public struct PresetStatsView: View {
 
     var correctionRangeView: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Correction Range")
+            Text(LocalizedString("Correction Range", comment: ""))
                 .font(.subheadline)
                 .foregroundColor(.secondary)
                 .accessibilitySortPriority(2)
@@ -159,7 +159,7 @@ public struct PresetStatsView: View {
                 } else if isActive, let range = effectiveCorrectionRange() {
                     annotatedRangeText(target: range)
                 } else {
-                    Text("Scheduled Range")
+                    Text(LocalizedString("Scheduled Range", comment: ""))
                         .bold()
                 }
             }
@@ -181,7 +181,7 @@ public struct PresetStatsView: View {
                         Text(Image(systemName: "alarm"))
                             .font(.footnote)
                             .foregroundColor(colorPalette.carbTintColor)
-                            .accessibilityLabel(Text("Scheduled reminder"))
+                            .accessibilityLabel(Text(LocalizedString("Scheduled reminder", comment: "")))
                     }
                 }
                 
@@ -193,7 +193,7 @@ public struct PresetStatsView: View {
             
             if case let .show(insulinMultiplierImpact) = therapySettingsImpactDisplayState, (insulinMultiplier ?? 1) != 1, let basalRate = insulinMultiplierImpact.basalRate, let carbRatio = insulinMultiplierImpact.carbRatio, let isf = insulinMultiplierImpact.isf {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Settings Impact")
+                    Text(LocalizedString("Settings Impact", comment: ""))
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                     

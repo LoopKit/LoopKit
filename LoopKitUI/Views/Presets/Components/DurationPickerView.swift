@@ -123,7 +123,7 @@ public struct DurationPickerView: View {
             
             if allowIndefinite {
                 HStack {
-                    Text("Until I turn off")
+                    Text(LocalizedString("Until I turn off", comment: ""))
                     Spacer()
                     Toggle("", isOn: isIndefinite)
                         .labelsHidden()

@@ -154,10 +154,10 @@ public struct CreatePresetView: View {
                     }
                 }
             }
-            .navigationTitle("Create a Preset")
+            .navigationTitle(LocalizedString("Create a Preset", comment: ""))
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Cancel") {
+                    Button(LocalizedString("Cancel", comment: "")) {
                         dismiss()
                     }
                 }
@@ -184,7 +184,7 @@ public struct CreatePresetView: View {
     }
 
     private var actionButton: some View {
-        Button("Continue") {
+        Button(LocalizedString("Continue", comment: "")) {
             path.append(CreatePresetPage.correctionRange)
         }
         .buttonStyle(ActionButtonStyle(.primary))
@@ -195,20 +195,20 @@ extension SafetyClassification.Threshold {
     public var insulinNeedsScaleWarningTitle: Text {
         switch self {
         case .belowRecommended, .belowWarning, .minimum:
-            return Text("Insulin adjustment is below the safety threshold")
+            return Text(LocalizedString("Insulin adjustment is below the safety threshold", comment: ""))
         case .aboveRecommended, .aboveWarning, .maximum:
-            return Text("Insulin adjustment is above the safety threshold")
+            return Text(LocalizedString("Insulin adjustment is above the safety threshold", comment: ""))
         }
     }
 
     public var insulinNeedsScaleWarningCaption: Text {
         switch self {
         case .belowRecommended, .belowWarning, .minimum:
-            return Text("Using this adjustment may lead to an under delivery of insulin. Monitor your glucose while this preset is in use.")
+            return Text(LocalizedString("Using this adjustment may lead to an under delivery of insulin. Monitor your glucose while this preset is in use.", comment: ""))
         case .aboveRecommended:
-            return Text("Using this adjustment may lead to an over delivery of insulin. Monitor your glucose while this preset is in use.")
+            return Text(LocalizedString("Using this adjustment may lead to an over delivery of insulin. Monitor your glucose while this preset is in use.", comment: ""))
         case .aboveWarning, .maximum:
-            return Text("Using this adjustment may lead to an over delivery of insulin and result in serious injury. Monitor your glucose while this preset is in use.")
+            return Text(LocalizedString("Using this adjustment may lead to an over delivery of insulin and result in serious injury. Monitor your glucose while this preset is in use.", comment: ""))
         }
     }
 

@@ -18,7 +18,7 @@ public struct DayPickerPopup: View {
     
     public var body: some View {
         VStack(spacing: 10) {
-            Text("Select Days")
+            Text(LocalizedString("Select Days", comment: ""))
                 .font(.headline)
 
             ForEach(PresetScheduleRepeatOptions.allCases, id: \.rawValue) { day in

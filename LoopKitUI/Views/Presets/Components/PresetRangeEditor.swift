@@ -61,7 +61,7 @@ public struct PresetRangeEditor: View {
         VStack(spacing: 24) {
             VStack(spacing: 8) {
                 HStack {
-                    Text("Correction Range")
+                    Text(LocalizedString("Correction Range", comment: ""))
                         .foregroundColor(.secondary)
                         .font(.system(size: 14))
                     Button(action: {
@@ -73,17 +73,17 @@ public struct PresetRangeEditor: View {
                 .padding(.top, 10)
 
 
-                Text("Set your correction range")
+                Text(LocalizedString("Set your correction range", comment: ""))
                     .font(.title2)
                     .fontWeight(.bold)
                     .multilineTextAlignment(.center)
                     .padding(.top, 10)
 
-                Text("To reduce the risk of highs or lows, you may want to set an adjusted range if you think your glucose will vary more than usual.")
+                Text(LocalizedString("To reduce the risk of highs or lows, you may want to set an adjusted range if you think your glucose will vary more than usual.", comment: ""))
                     .multilineTextAlignment(.center)
 
                 if allowsScheduledRange {
-                    Toggle("Use Scheduled Range", isOn: Binding(get: {
+                    Toggle(LocalizedString("Use Scheduled Range", comment: ""), isOn: Binding(get: {
                         range == nil
                     }, set: { newValue in
                         withAnimation {
@@ -100,9 +100,9 @@ public struct PresetRangeEditor: View {
 
             VStack(spacing: 0) {
                 if (range == nil) {
-                    Text("Currently Scheduled Correction Range")
+                    Text(LocalizedString("Currently Scheduled Correction Range", comment: ""))
                 } else {
-                    Text("Adjusted Range")
+                    Text(LocalizedString("Adjusted Range", comment: ""))
 
                 }
 
@@ -158,17 +158,17 @@ public struct PresetRangeEditor: View {
     private var tipText: some View {
          Group {
              if isPreMeal {
-                 Text("To help avoid post-meal highs, set a range ")
-                  + Text("lower")
+                 Text(LocalizedString("To help avoid post-meal highs, set a range ", comment: ""))
+                  + Text(LocalizedString("lower", comment: ""))
                      .italic()
                      .bold()
-                  + Text(" than your typical correction range.")
+                  + Text(LocalizedString(" than your typical correction range.", comment: ""))
              } else {
-                 Text("To help avoid lows, set a range ")
-                  + Text("higher")
+                 Text(LocalizedString("To help avoid lows, set a range ", comment: ""))
+                  + Text(LocalizedString("higher", comment: ""))
                      .italic()
                      .bold()
-                  + Text(" than your typical correction range.")
+                  + Text(LocalizedString(" than your typical correction range.", comment: ""))
              }
          }
      }

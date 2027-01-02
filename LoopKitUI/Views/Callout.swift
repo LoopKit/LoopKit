@@ -21,11 +21,11 @@ public struct Callout<Content: View>: View {
         var prefix: Text {
             switch self {
             case .note:
-                return Text("Note")
+                return Text(LocalizedString("Note", comment: ""))
             case .caution:
-                return Text("Caution")
+                return Text(LocalizedString("Caution", comment: ""))
             case .warning:
-                return Text("Warning")
+                return Text(LocalizedString("Warning", comment: ""))
             }
         }
         

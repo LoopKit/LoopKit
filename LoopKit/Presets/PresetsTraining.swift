@@ -150,66 +150,66 @@ public class PresetsTraining {
             case .customizingPresets(let customizingPresets):
                 switch customizingPresets {
                 case .customizingPresets:
-                    NSLocalizedString("Customizing Presets", comment: "")
+                    LocalizedString("Customizing Presets", comment: "")
                 case .overallInsulin:
-                    NSLocalizedString("Overall Insulin", comment: "")
+                    LocalizedString("Overall Insulin", comment: "")
                 case .correctionRange:
-                    NSLocalizedString("Correction Range", comment: "")
+                    LocalizedString("Correction Range", comment: "")
                 }
             case .illness(let illness):
                 switch illness {
                 case .commonUses:
-                    NSLocalizedString("Common Uses of Presets", comment: "")
+                    LocalizedString("Common Uses of Presets", comment: "")
                 case .presetsForIllness:
-                    NSLocalizedString("Presets for Illness", comment: "")
+                    LocalizedString("Presets for Illness", comment: "")
                 case .overallInsulin:
-                    NSLocalizedString("Overall Insulin", comment: "")
+                    LocalizedString("Overall Insulin", comment: "")
                 case .correctionRange:
-                    NSLocalizedString("Correction Range", comment: "")
+                    LocalizedString("Correction Range", comment: "")
                 case .duration:
-                    NSLocalizedString("Duration", comment: "")
+                    LocalizedString("Duration", comment: "")
                 case .impactOnBolusing:
-                    NSLocalizedString("Impact on Bolusing", comment: "")
+                    LocalizedString("Impact on Bolusing", comment: "")
                 }
             case .dailyActivities(let dailyActivities):
                 switch dailyActivities {
                 case .commonUses:
-                    NSLocalizedString("Common Uses of Presets", comment: "")
+                    LocalizedString("Common Uses of Presets", comment: "")
                 case .presetsForDailyActivities:
-                    NSLocalizedString("Presets for Daily Activity", comment: "")
+                    LocalizedString("Presets for Daily Activity", comment: "")
                 case .overallInsulin:
-                    NSLocalizedString("Overall Insulin", comment: "")
+                    LocalizedString("Overall Insulin", comment: "")
                 case .correctionRange:
-                    NSLocalizedString("Correction Range", comment: "")
+                    LocalizedString("Correction Range", comment: "")
                 case .savedPresets:
-                    NSLocalizedString("Saved Presets", comment: "")
+                    LocalizedString("Saved Presets", comment: "")
                 }
             case .exercise(let exercise):
                 switch exercise {
                 case .commonUses:
-                    NSLocalizedString("Common Uses of Presets", comment: "")
+                    LocalizedString("Common Uses of Presets", comment: "")
                 case .presetsForExercise:
-                    NSLocalizedString("Presets for Exercise", comment: "")
+                    LocalizedString("Presets for Exercise", comment: "")
                 case .perceivedIntensity:
-                    NSLocalizedString("Perceived Intensity", comment: "")
+                    LocalizedString("Perceived Intensity", comment: "")
                 case .lightToModerateExercise:
-                    NSLocalizedString("Light-to-Moderate Intensity Exercise", comment: "")
+                    LocalizedString("Light-to-Moderate Intensity Exercise", comment: "")
                 case .highIntensityExercise:
-                    NSLocalizedString("High-Intensity Exercise", comment: "")
+                    LocalizedString("High-Intensity Exercise", comment: "")
                 case .mixedIntensityExercise:
-                    NSLocalizedString("Mixed-Intensity Exercise", comment: "")
+                    LocalizedString("Mixed-Intensity Exercise", comment: "")
                 case .exerciseAndGlucoseActiveInsulin,
                      .exerciseAndGlucoseTimeOfDay,
                      .exerciseAndGlucoseMealTiming,
                      .exerciseAndGlucoseCompetitionStress:
-                    NSLocalizedString("Exercise and Your Glucose Levels", comment: "")
+                    LocalizedString("Exercise and Your Glucose Levels", comment: "")
                 case .preventingLows:
-                    NSLocalizedString("Preventing Lows", comment: "")
+                    LocalizedString("Preventing Lows", comment: "")
                 case .unplannedActivity:
-                    NSLocalizedString("Unplanned Activity", comment: "")
+                    LocalizedString("Unplanned Activity", comment: "")
                 }
             case .trainingComplete:
-                NSLocalizedString("Training Complete", comment: "")
+                LocalizedString("Training Complete", comment: "")
             }
         }
         

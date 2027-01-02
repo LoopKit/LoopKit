@@ -19,7 +19,7 @@ extension PresetScheduleRepeatOptions: CustomStringConvertible {
         }
 
         // Handle multiple days
-        return NSLocalizedString("multiple days", comment: "Preset schedule repeat option multiple days")
+        return LocalizedString("multiple days", comment: "Preset schedule repeat option multiple days")
     }
 
     public var veryShortDescription: String {
@@ -32,7 +32,7 @@ extension PresetScheduleRepeatOptions: CustomStringConvertible {
         }
 
         // Handle multiple days
-        return NSLocalizedString("Multiple", comment: "Preset schedule repeat option multiple days")
+        return LocalizedString("Multiple", comment: "Preset schedule repeat option multiple days")
     }
 }
 
@@ -91,15 +91,15 @@ public extension NewCustomPreset {
             daysString = selectedDays[0]
         case 2:
             daysString = String(
-                format: NSLocalizedString("%@ and %@", comment: "Format for two days"),
+                format: LocalizedString("%@ and %@", comment: "Format for two days"),
                 selectedDays[0],
                 selectedDays[1]
             )
         default:
             let lastDay = selectedDays.last ?? ""
-            let otherDays = selectedDays.dropLast().joined(separator: NSLocalizedString(", ", comment: "Separator for multiple days"))
+            let otherDays = selectedDays.dropLast().joined(separator: LocalizedString(", ", comment: "Separator for multiple days"))
             daysString = String(
-                format: NSLocalizedString("%@, and %@", comment: "Format for three or more days"),
+                format: LocalizedString("%@, and %@", comment: "Format for three or more days"),
                 otherDays,
                 lastDay
             )
@@ -107,7 +107,7 @@ public extension NewCustomPreset {
 
         // Combine with localized format string
         return String(
-            format: NSLocalizedString("Repeats weekly on %@ at %@", comment: "Weekly repeat schedule format"),
+            format: LocalizedString("Repeats weekly on %@ at %@", comment: "Weekly repeat schedule format"),
             daysString,
             timeString
         )

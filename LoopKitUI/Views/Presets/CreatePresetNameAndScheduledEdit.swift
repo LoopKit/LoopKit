@@ -19,12 +19,12 @@ extension RepeatOption: CustomStringConvertible {
     public var description: String {
         switch self {
         case .never:
-            NSLocalizedString(
+            LocalizedString(
                 "Never",
                 comment: "Repeat option never for a preset schedule"
             )
         case .weekly:
-            NSLocalizedString(
+            LocalizedString(
                 "Weekly",
                 comment: "Repeat option weekly for a preset schedule"
             )
@@ -65,7 +65,7 @@ struct CreatePresetNameAndScheduledEdit: View {
             CardSection {
                 // Save Preset Toggle
                 HStack {
-                    Text("Save Preset")
+                    Text(LocalizedString("Save Preset", comment: ""))
                         .font(.body)
 
                     Spacer()
@@ -77,7 +77,7 @@ struct CreatePresetNameAndScheduledEdit: View {
                 }
             }
 
-            Text("Toggle off for a single use preset")
+            Text(LocalizedString("Toggle off for a single use preset", comment: ""))
                 .font(.footnote)
                 .foregroundColor(.secondary)
                 .padding(.horizontal, 10)
@@ -86,12 +86,12 @@ struct CreatePresetNameAndScheduledEdit: View {
             if preset.savePreset {
                 CardSection {
                     HStack {
-                        Text("Name")
+                        Text(LocalizedString("Name", comment: ""))
                             .font(.body)
 
                         Spacer()
 
-                        TextField("", text: $preset.name, prompt: Text("Required"))
+                        TextField("", text: $preset.name, prompt: Text(LocalizedString("Required", comment: "Placeholder for required preset field")))
                             .multilineTextAlignment(.trailing)
                             .inputField(focus: $isTextFieldFocused)
                             .foregroundColor(.secondary)
@@ -104,7 +104,7 @@ struct CreatePresetNameAndScheduledEdit: View {
             CardSection {
                 VStack(alignment: .leading) {
                     HStack {
-                        Text("Duration")
+                        Text(LocalizedString("Duration", comment: "Preset duration label"))
                             .foregroundColor(.primary)
                         Spacer()
                         Group {
@@ -112,7 +112,7 @@ struct CreatePresetNameAndScheduledEdit: View {
                                 Text(duration.localizedTitle)
                                 Image(systemName: "chevron.right")
                             } else {
-                                Text("Required")
+                                Text(LocalizedString("Required", comment: "Placeholder for required preset field"))
                                     .foregroundStyle(.placeholder)
                             }
                         }
@@ -145,7 +145,7 @@ struct CreatePresetNameAndScheduledEdit: View {
             if preset.savePreset {
                 CardSection {
                     HStack {
-                        Text("Schedule")
+                        Text(LocalizedString("Schedule", comment: ""))
                             .font(.body)
 
                         Spacer()
@@ -171,9 +171,9 @@ struct CreatePresetNameAndScheduledEdit: View {
                         Divider()
                         HStack {
                             if selectedRepeatOption == .never {
-                                Text("Date")
+                                Text(LocalizedString("Date", comment: ""))
                             } else {
-                                Text("Start Date")
+                                Text(LocalizedString("Start Date", comment: ""))
                             }
                             Spacer()
                             DatePicker(
@@ -190,9 +190,9 @@ struct CreatePresetNameAndScheduledEdit: View {
                         Divider()
                             .padding(.top, -4)
                         HStack {
-                            Text("Repeat")
+                            Text(LocalizedString("Repeat", comment: ""))
                             Spacer()
-                            Picker("Repeat", selection: $selectedRepeatOption.animation()) {
+                            Picker(LocalizedString("Repeat", comment: ""), selection: $selectedRepeatOption.animation()) {
                                 ForEach(RepeatOption.allCases, id: \.self) { option in
                                     Text(String(describing: option))
                                 }
@@ -206,7 +206,7 @@ struct CreatePresetNameAndScheduledEdit: View {
                             Divider()
                                 .padding(.top, -4)
                             HStack {
-                                Text("Selected days")
+                                Text(LocalizedString("Selected days", comment: ""))
                                     .foregroundColor(.primary)
                                 HStack {
                                     Spacer()
@@ -257,17 +257,17 @@ struct CreatePresetNameAndScheduledEdit: View {
         .animation(.easeInOut, value: preset.duration)
         .inputForm(focus: $isTextFieldFocused)
         .actionAreaInset(inlineAtAccessibilitySizes: true) {
-            Button("Continue") {
+            Button(LocalizedString("Continue", comment: "")) {
                 path.append(CreatePresetPage.summary)
             }
             .disabled(!allowSave)
             .buttonStyle(ActionButtonStyle(.primary))
         }
         .navigationBarTitleDisplayMode(.inline)
-        .navigationTitle("Create a Preset")
+        .navigationTitle(LocalizedString("Create a Preset", comment: ""))
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
-                Button("Cancel") {
+                Button(LocalizedString("Cancel", comment: "")) {
                     onCancel()
                 }
             }

@@ -33,16 +33,16 @@ struct ReviewNewPresetView: View {
     var body: some View {
         CardSectionScrollView {
             VStack(alignment: .leading) {
-                Text("New Preset")
+                Text(LocalizedString("New Preset", comment: "Title for new preset review"))
                     .font(.largeTitle)
                     .fontWeight(.bold)
                     .padding(.top, 40)
             }
 
             VStack(alignment: .leading, spacing: 10) {
-                Text("Review Settings")
+                Text(LocalizedString("Review Settings", comment: ""))
                     .fontWeight(.semibold)
-                Text("Review your preset settings below. To make any changes, navigate back to the setting you’d like to edit. You can edit these settings after saving your preset as well.")
+                Text(LocalizedString("Review your preset settings below. To make any changes, navigate back to the setting you’d like to edit. You can edit these settings after saving your preset as well.", comment: ""))
                     .font(.footnote)
             }
             .foregroundColor(.white)
@@ -53,7 +53,7 @@ struct ReviewNewPresetView: View {
             .cornerRadius(10)
             .padding(.top, 10)
 
-            CardSection("Temporary Settings Adjustments") {
+            CardSection(LocalizedString("Temporary Settings Adjustments", comment: "")) {
                 InsulinNeedsAdjustmentPreview(insulinPercentage: preset.insulinMultiplier, guardrail: Guardrail.presetInsulinNeeds)
             }
 
@@ -70,7 +70,7 @@ struct ReviewNewPresetView: View {
             if preset.savePreset {
                 CardSection {
                     HStack {
-                        Text("Name")
+                        Text(LocalizedString("Name", comment: ""))
                             .font(.body)
 
                         Spacer()
@@ -87,14 +87,14 @@ struct ReviewNewPresetView: View {
             CardSection {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack {
-                        Text("Duration")
+                        Text(LocalizedString("Duration", comment: "Preset duration label"))
                             .foregroundColor(.primary)
                         Spacer()
                         Group {
                             if let duration = preset.duration {
                                 Text(duration.localizedTitle)
                             } else {
-                                Text("Required")
+                                Text(LocalizedString("Required", comment: "Placeholder for required preset field"))
                             }
                         }
                         .foregroundColor(.secondary)
@@ -107,9 +107,9 @@ struct ReviewNewPresetView: View {
                 CardSection {
                     HStack {
                         if preset.repeatOptions != .none  {
-                            Text("Start Date")
+                            Text(LocalizedString("Start Date", comment: ""))
                         } else {
-                            Text("Start at")
+                            Text(LocalizedString("Start at", comment: ""))
                         }
                         Spacer()
                         Text(DateFormatter.localizedString(from: startDate, dateStyle: .short, timeStyle: .short))
@@ -118,7 +118,7 @@ struct ReviewNewPresetView: View {
                     if preset.repeatOptions != .none {
                         Divider()
                         HStack {
-                            Text("Repeat weekly on")
+                            Text(LocalizedString("Repeat weekly on", comment: ""))
                             Spacer()
                             RepeatOptionView(repeatOptions: preset.repeatOptions)
                         }
@@ -136,41 +136,41 @@ struct ReviewNewPresetView: View {
         } actionArea: {
             if isStartDateTooSoon {
                 WarningView(
-                    title: Text("Invalid Start Time"),
-                    caption: Text("Start time must be at least 1 minute in the future.")
+                    title: Text(LocalizedString("Invalid Start Time", comment: "")),
+                    caption: Text(LocalizedString("Start time must be at least 1 minute in the future.", comment: ""))
                 )
             }
 
             if preset.savePreset, preset.startDate != nil {
-                Button("Save and Schedule for Later") {
+                Button(LocalizedString("Save and Schedule for Later", comment: "")) {
                     onComplete(false)
                 }
                 .buttonStyle(ActionButtonStyle(.primary))
                 .disabled(isStartDateTooSoon)
             } else if preset.savePreset {
                 VStack {
-                    Button("Start Preset") {
+                    Button(LocalizedString("Start Preset", comment: "")) {
                         onComplete(true)
                     }
                     .buttonStyle(ActionButtonStyle(.primary))
-                    Button("Save for Later") {
+                    Button(LocalizedString("Save for Later", comment: "")) {
                         onComplete(false)
                     }
                     .buttonStyle(ActionButtonStyle(.secondary))
                 }
             } else {
-                Button("Start Preset") {
+                Button(LocalizedString("Start Preset", comment: "")) {
                     onComplete(true)
                 }
                 .buttonStyle(ActionButtonStyle(.primary))
             }
         }
         .navigationBarTitleDisplayMode(.inline)
-        .navigationTitle("Create a Preset")
+        .navigationTitle(LocalizedString("Create a Preset", comment: ""))
         .edgesIgnoringSafeArea([.top])
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
-                Button("Cancel") {
+                Button(LocalizedString("Cancel", comment: "")) {
                     onCancel()
                 }
             }

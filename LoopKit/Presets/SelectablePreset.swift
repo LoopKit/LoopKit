@@ -123,11 +123,11 @@ public enum SelectablePreset: Hashable, Identifiable {
     static let preMealSymbol: PresetSymbol = .image("Pre-Meal-symbol", tint: .preMeal)
 
     static var preMealName: String {
-        NSLocalizedString("Pre-Meal", comment: "The title of pre-meal preset")
+        LocalizedString("Pre-Meal", comment: "The title of pre-meal preset")
     }
 
     static var singleUsePresetName: String {
-        NSLocalizedString("Single Use Preset", comment: "The title shown for a single use preset")
+        LocalizedString("Single Use Preset", comment: "The title shown for a single use preset")
     }
 
     public func hash(into hasher: inout Hasher) {
@@ -489,25 +489,25 @@ extension PresetExpectedEndTime {
     public var localizedTitle: String {
         switch self {
         case .untilCarbsEntered:
-            return NSLocalizedString("on until carbs added", comment: "Preset card pre-meal expected end time")
+            return LocalizedString("on until carbs added", comment: "Preset card pre-meal expected end time")
         case .indefinite:
-            return NSLocalizedString("on until turned off", comment: "Preset card indefinite scheduled end time")
+            return LocalizedString("on until turned off", comment: "Preset card indefinite scheduled end time")
         case .scheduled(let date):
-            return NSLocalizedString("on until \(Self.timeFormatter.string(from: date))", comment: "Presets card time duration accessibility label")
+            return String(format: LocalizedString("on until %@", comment: "Presets card time duration"), Self.timeFormatter.string(from: date))
         }
     }
 
     public var accessibilityLabel: String {
         switch self {
         case .untilCarbsEntered:
-            return NSLocalizedString("on until carbs added", comment: "Presets card pre-meal expected end time accessibility label")
+            return LocalizedString("on until carbs added", comment: "Presets card pre-meal expected end time accessibility label")
         case .indefinite:
-            return NSLocalizedString("on until turned off", comment: "Presets card indefinite duration accessibility label")
+            return LocalizedString("on until turned off", comment: "Presets card indefinite duration accessibility label")
         case .scheduled(let date):
             let formatter = DateComponentsFormatter()
             formatter.allowedUnits = [.hour, .minute]
             formatter.unitsStyle = .spellOut
-            return NSLocalizedString("on until \(Self.timeFormatter.string(from: date))", comment: "Presets card time duration accessibility label")
+            return String(format: LocalizedString("on until %@", comment: "Presets card time duration accessibility label"), Self.timeFormatter.string(from: date))
         }
     }
 }
@@ -516,9 +516,9 @@ extension PresetDuration {
     public var localizedTitle: String {
         switch self {
         case .untilCarbsEntered:
-            return NSLocalizedString("until carbs added", comment: "Preset card pre-meal duration")
+            return LocalizedString("until carbs added", comment: "Preset card pre-meal duration")
         case .indefinite:
-            return NSLocalizedString("until turned off", comment: "Preset card indefinite duration")
+            return LocalizedString("until turned off", comment: "Preset card indefinite duration")
         case .duration(let duration):
             let formatter = DateComponentsFormatter()
             formatter.allowedUnits = [.hour, .minute]
@@ -531,14 +531,14 @@ extension PresetDuration {
     public var accessibilityLabel: String {
         switch self {
         case .untilCarbsEntered:
-            return NSLocalizedString("Active until carbs are added", comment: "Presets card pre-meal duration accessibility label")
+            return LocalizedString("Active until carbs are added", comment: "Presets card pre-meal duration accessibility label")
         case .indefinite:
-            return NSLocalizedString("Active until turned off", comment: "Presets card indefinite duration accessibility label")
+            return LocalizedString("Active until turned off", comment: "Presets card indefinite duration accessibility label")
         case .duration(let duration):
             let formatter = DateComponentsFormatter()
             formatter.allowedUnits = [.hour, .minute]
             formatter.unitsStyle = .spellOut
-            return NSLocalizedString("Active for \(formatter.string(from: duration) ?? "")", comment: "Presets card time duration accessibility label")
+            return String(format: LocalizedString("Active for %@", comment: "Presets card time duration accessibility label"), formatter.string(from: duration) ?? "")
         }
     }
 }
