@@ -221,26 +221,18 @@ extension Collection where Element == DoseEntry {
                     lastSuspend = nil
 
                     // Continue temp basals that may have started before suspending
-                    if var last = lastBasal {
-                        if last.endDate > dose.endDate {
-                            last.startDate = dose.endDate
-                            // We intentionally use the resume's identifier, as the basal entry has already been entered
-                            last.syncIdentifier = dose.syncIdentifier
-                            lastBasal = last
-                        } else {
-                            lastBasal = nil
-                        }
-                    }
+                    // We intentionally use the resume's identifier, as the basal entry has already been entered
+                    lastBasal = lastBasal?.trimmed(from: dose.endDate, syncIdentifier: dose.syncIdentifier)
                 }
             case .suspend:
-                if var last = lastBasal {
+                if let last = lastBasal {
                     if last.endDate <= dose.startDate {
                         lastBasal = nil
                     }
 
-                    last.endDate = Swift.min(last.endDate, dose.startDate)
-                    reconciled.append(last)
-
+                    if let delivered = last.trimmed(to: dose.startDate, syncIdentifier: last.syncIdentifier) {
+                        reconciled.append(delivered)
+                    }
                 }
 
                 lastSuspend = dose

@@ -416,10 +416,10 @@ extension InsulinDeliveryStore {
 
             // If we are resolving mutable objects, then fetch all non-deleted mutable objects and initially mark as deleted
             // If an incoming entry matches via syncIdentifier, then update and mark as NOT deleted
+            // Deleted mutable objects that match are included: syncIdentifier is unique, so a new object would be dropped on save
             if resolveMutable {
                 let request: NSFetchRequest<CachedInsulinDeliveryObject> = CachedInsulinDeliveryObject.fetchRequest()
-                request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [NSPredicate(format: "deletedAt == NIL"),
-                                                                                        NSPredicate(format: "isMutable == YES")])
+                request.predicate = NSPredicate(format: "isMutable == YES AND (deletedAt == NIL OR syncIdentifier IN %@)", entries.compactMap(\.syncIdentifier))
                 mutableObjects = try self.cacheStore.managedObjectContext.fetch(request)
                 mutableObjects.forEach { $0.deletedAt = now }
             }
