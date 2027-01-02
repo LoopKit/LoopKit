@@ -94,7 +94,7 @@ matter most for reporting:
 | `value` + `unit` | the **programmed** amount (units, or units/hour) |
 | `deliveredUnits` | the **actually delivered** amount — set this when you finalize |
 | `isMutable` | `true` while delivery is still in progress / not yet final — see §3 |
-| `wasProgrammedByPumpUI` | `true` if the user set this dose on the pump itself, not via Loop — see §6 |
+| `wasProgrammedByPumpUI` | `true` if the user set this dose on the pump itself, not via Loop — see §8 |
 | `decisionId` | correlates the dose back to the Loop dosing decision that requested it (pass it through from `enactBolus`/`enactTempBasal`) |
 | `automatic` | whether the dose was automatic vs. user-commanded |
 | `syncIdentifier` | set for you from `raw` — do not set it manually |
@@ -269,7 +269,185 @@ The correct value depends on what kind of pump you have:
 
 ---
 
-## 7. Accounting for doses the user made on the pump (`wasProgrammedByPumpUI`)
+## 7. What is attached and running: delivery state and removal
+
+Everything above is about *dose events*. `PumpManagerStatus.basalDeliveryState` is a
+different channel: it is your answer to "is this pump delivering basal **right now**?",
+and Loop acts on it directly.
+
+**The rule: report your real basal delivery state as soon as you know it, and never
+before.** Do not initialise it to a plausible-looking default at setup time. If you
+haven't read the pump yet then you don't know, and reporting `.active` when you mean
+"haven't asked" is a wrong answer, not a neutral one.
+
+```swift
+public enum BasalDeliveryState: Equatable {
+    case active(_ at: Date)          // delivering scheduled basal
+    case tempBasal(_ dose: DoseEntry)
+    case initiatingTempBasal
+    case cancelingTempBasal
+    case suspending
+    case suspended(_ at: Date)
+    case resuming
+    case pumpInoperable
+}
+```
+
+### Why this matters beyond the status bar
+
+A suspend is ended by a `.resume` dose, by a following `.tempBasal` (the "missing
+resume" handling in `DoseEntry.reconciled()`), or by a `.pumpAdded` event. A `.basal`
+entry does **not** end one. So when a user moves from one pump to another, the old
+pump's last suspend — a pod deactivation, say — would stay open indefinitely under the
+new pump, because the new pump has no resume to report. It simply starts delivering.
+Reporting that start is your job: see "Report when the pump starts" below.
+
+The consequences are not cosmetic. `getNormalizedDoseEntries` stretches an open, mutable
+suspend forward to its end date, or to **now + 6h10m** when it has none. The algorithm
+then treats real basal delivery since the suspend as undelivered *and* assumes no basal
+for the next six hours. Both errors understate insulin, so Loop predicts higher and
+doses more. That is the unsafe direction.
+
+This is why your initial state has to be real. Loop does not close a suspend on the
+strength of a status — that is `.pumpAdded`'s job — but the status is still what the
+user sees, what automation reads, and what decides whether you report a suspend at all.
+A driver that hardcodes `.resumed` at setup never reports the suspend the pump is
+actually in, so nothing downstream knows delivery has stopped.
+
+### What to implement
+
+- Read the pump's actual suspend/delivery state during setup, before you publish a
+  status. If you cannot read it yet, publish the state you can defend and correct it the
+  moment the first real status arrives.
+- Keep it current from every later status read, not only at onboarding.
+- Prefer being late to being wrong. Loop can wait for "not known yet"; it cannot detect
+  a confident wrong answer.
+
+> Real example: MinimedKit's setup hardcoded `suspendState: .resumed(Date())` instead of
+> reading the pump, so `basalDeliveryState` was `.active` immediately after onboarding
+> even for a physically suspended pump. Any Loop-side check for "is it delivering?" was
+> answered by a default value rather than by the pump.
+
+### Report when the pump is gone
+
+Delivery state answers "is it running?". It cannot answer "is it still there?" — a
+removed pod reports nothing at all, and silence is indistinguishable from a pump Loop
+simply hasn't heard from yet. So removal is reported as an event, and Loop uses it to
+make the gap between pumps explicit rather than guessing at it.
+
+**If your pump, pod or patch can be removed while your manager stays in place, report a
+`PumpEventType.pumpRemoved` event at the time it came off.** The clearest case is a pod:
+OmnipodKit reports one when a pod is deactivated or discarded, because nothing outside
+the driver can see that a consumable was swapped under a manager that is still installed.
+
+It is an ordinary `NewPumpEvent` through the delegate method of §1 — there is no second
+channel for it:
+
+```swift
+let date = Date()
+let event = NewPumpEvent(date: date,
+                         dose: nil,
+                         raw: "Pod Removed \(date)".data(using: .utf8)!,
+                         title: title,
+                         type: .pumpRemoved)
+try await delegate?.pumpManager(self, hasNewPumpEvents: [event],
+                                lastReconciliation: lastSync,
+                                replacePendingEvents: false)
+```
+
+`dose` is `nil`, because a removal is not a dose: it says delivery stopped being
+possible, not that something was or wasn't delivered. `DoseType(pumpEventType:)`
+deliberately returns `nil` for it, so it never becomes a `DoseEntry` of yours. Loop
+derives the suspend and the resume itself, from the event's date. `raw` still has to be
+unique and stable (§4), since de-duplication at the `PumpEvent` tier works the same way
+for this event as for any other.
+
+You do not need to report one when removal means your manager itself is being deleted —
+Loop records that on its own, from `pumpManagerWantsDeletion`. Nor do you need to work
+out whether Loop has already recorded one: repeated removals with no pump activity
+between them collapse into the first, so deactivating a pod and later deleting the
+driver is handled.
+
+What Loop does with it: for **one hour** after the removal
+(`DoseStore.noDeliveryAfterPumpRemoval`) it counts no delivery at all, and past that it
+stops assuming nothing was delivered and treats the gap as scheduled basal. Insulin the
+user took by some other route during the gap is still invisible to Loop, which is a
+separate problem and not one your driver can solve.
+
+The other half of this is the next section: when the **new** pump, pod or patch starts
+delivering, report `.pumpAdded`. That ends the no-delivery window early and closes any
+suspend the old pump left open.
+
+### Report when the pump starts
+
+Removal says delivery became impossible. Nothing says it became possible again: a new
+pump, pod or patch that starts on schedule has no resume to report, because from its own
+point of view nothing was ever suspended. The suspend that needs closing belongs to the
+pump before it.
+
+**When your pump, pod or patch starts delivering scheduled basal, report a
+`PumpEventType.pumpAdded` event at that time.** OmnipodKit reports one when a pod
+finishes setup, next to its Pod Change event; MinimedKit reports one after setup, once it
+has read the pump's real suspend state.
+
+It is the same shape as a removal — an ordinary `NewPumpEvent` through the delegate
+method of §1, with `dose: nil`:
+
+```swift
+let date = Date()
+let event = NewPumpEvent(date: date,
+                         dose: nil,
+                         raw: "Pump Added \(date)".data(using: .utf8)!,
+                         title: title,
+                         type: .pumpAdded)
+try await delegate?.pumpManager(self, hasNewPumpEvents: [event],
+                                lastReconciliation: lastSync,
+                                replacePendingEvents: false)
+```
+
+What Loop does with it:
+
+- **It ends any open suspend at the event's date**, including the hour of no delivery
+  after a `.pumpRemoved`. The gap between the two is the only insulin Loop treats as
+  missing.
+- **A pump that is already suspended when it starts** reports `.pumpAdded` and then its
+  own suspend at the same time. `.pumpAdded` sorts before everything else at the same
+  instant, so the old suspend closes and yours stays open — which is the honest
+  description of both pumps.
+- **It is not a dose.** `DoseType(pumpEventType:)` returns `nil` for it, so it never
+  becomes a `DoseEntry` of yours, and it does not advance your history cursor (below).
+- **Nothing happens if there was nothing open.** Reporting one on a fresh install, with
+  no earlier pump, adds no doses at all — so you don't have to work out whether it is
+  needed.
+
+`raw` still has to be unique and stable (§4): de-duplication works the same way for this
+event as for any other.
+
+### Some events are deliberately kept out of your history window
+
+Not everything in dose history came off a pump. Loop derives the resume that closes a
+stale suspend from a `.pumpAdded` event, and it records a removal itself when a manager
+is deleted. For driver authors:
+
+- Don't be surprised to find a resume in dose history with no matching event in your own
+  records, and don't try to reconcile it away.
+- Neither a pump-added nor a pump-removed event — yours or Loop's — **advances the date
+  Loop uses as the starting point for your next pump history fetch**. If one did, a driver
+  that reads history from that date — MinimedKit does — would skip real pump events,
+  such as boluses delivered on the new pump before Loop first synced it. All of them are
+  excluded by a single predicate, so your next history read still begins after your last
+  real pump event.
+
+### Which states count as delivering
+
+`.active` and `.tempBasal` are positive evidence of delivery. The transitional states
+are not: `.suspending` and `.resuming` are mid-change, and `.pumpInoperable` is the
+opposite of delivering. Code that acts on "is it delivering" should test for the
+positive cases rather than for `!= .suspended`.
+
+---
+
+## 8. Accounting for doses the user made on the pump (`wasProgrammedByPumpUI`)
 
 For UI-capable pumps, mark doses that originated on the pump (not from Loop) with
 `DoseEntry.wasProgrammedByPumpUI = true`. MinimedKit derives this from the pump event's
@@ -280,18 +458,19 @@ appears in history. Loop-only pumps can leave this `false`.
 
 ---
 
-## 8. What `DoseStore` does with what you send (so consequences are predictable)
+## 9. What `DoseStore` does with what you send (so consequences are predictable)
 
 A quick mental model of the pipeline, so the rules above make sense:
 
 1. `addPumpEvents` sets `lastPumpEventsReconciliation` (always), optionally purges mutable
    events (`replacePendingEvents`), purges events older than the cache window, then
    inserts your batch as `PumpEvent` rows.
-2. `pumpEventQueryAfterDate` — the cursor used by upload/critical-event-log consumers —
-   advances **only when you send finalized (immutable) events**, and is pulled back to
-   the earliest mutable date if a mutable event predates the newest final one. It will
-   not advance past unfinalized data, so nothing mutable is ever reported upstream as
-   final.
+2. `pumpEventQueryAfterDate` — the date Loop hands back to you through
+   `PumpManagerDelegate.startDateToFilterNewPumpEvents(for:)`, so you know where to
+   resume reading your pump's own history (§7) — advances **only when you send finalized
+   (immutable) events**, and is pulled back to the earliest mutable date if a mutable
+   event predates the newest final one. It will not advance past unfinalized data, so you
+   are never asked to resume after events that are still in flight.
 3. `syncPumpEventsToInsulinDeliveryStore(resolveMutable: true)` runs at the end of every
    `addPumpEvents` (including empty-events calls), reconciling mutable doses into the
    InsulinDeliveryStore and soft-deleting any mutable dose you stopped sending.
@@ -308,7 +487,7 @@ Two consequences worth internalizing:
 
 ---
 
-## 9. Conformance checklist
+## 10. Conformance checklist
 
 - [ ] I call `hasNewPumpEvents` on **every** sync with the pump, even when there are no
       new doses (so `lastReconciliation` advances).
@@ -330,10 +509,16 @@ Two consequences worth internalizing:
 - [ ] I thread `decisionId` from `enactBolus`/`enactTempBasal` through to the `DoseEntry`.
 - [ ] I emit suspend/resume, prime, alarm, and pump-replacement events with appropriate
       types.
+- [ ] My `basalDeliveryState` reflects what I have actually read from the pump, from the
+      first status I publish onward — never a default chosen at setup time.
+- [ ] If my pump, pod or patch can be removed while my manager stays installed, I report
+      a `.pumpRemoved` event, with `dose: nil`, when it comes off.
+- [ ] I report a `.pumpAdded` event, with `dose: nil`, when my pump, pod or patch starts
+      delivering, so a suspend left by the pump before it is closed.
 
 ---
 
-## 10. Lessons learned — real pitfalls from driver development
+## 11. Lessons learned — real pitfalls from driver development
 
 These are drawn from issues encountered building MedtrumKit (see
 `pump-dev-bugs.md` for the full index of GitHub issues/PRs). They cluster around exactly
@@ -374,13 +559,13 @@ though the pump kept delivering. Lessons from the thread:
   handle that event type — #114 turned out to be a Trio-side gap, not a driver bug).
 
 The through-line: **every one of these is a dose-accounting correctness bug**, and each
-maps to a rule in §3–§7. Treat in-progress delivery, reconnect recovery, and
+maps to a rule in §3–§8. Treat in-progress delivery, reconnect recovery, and
 finalization as first-class, test them deliberately, and reconcile against the pump's own
 history whenever the pump can tell you what it actually did.
 
 ---
 
-## 11. Testing recommendations
+## 12. Testing recommendations
 
 - **Interrupt everything.** Kill BLE mid-bolus and mid-temp-basal; verify the dose is
   recovered and finalized with the *pump's* delivered amount on reconnect, not dropped or
@@ -405,7 +590,7 @@ history whenever the pump can tell you what it actually did.
 - `LoopKit/InsulinKit/DoseStore.swift` — `addPumpEvents`, `getNormalizedDoseEntries`,
   `syncPumpEventsToInsulinDeliveryStore`
 - `LoopKit/InsulinKit/InsulinDeliveryStore.swift` — `addDoseEntries(resolveMutable:)`
-- `LoopKit/InsulinKit/NewPumpEvent.swift`, `DoseEntry.swift`
+- `LoopKit/InsulinKit/NewPumpEvent.swift`, `DoseEntry.swift`, `PumpEventType.swift`
 - `LoopKit/DeviceManager/PumpManager.swift` — the delegate contract and its doc comments
 - In-tree reference drivers: OmnipodKit (Loop-only), MinimedKit (UI + history), MedtrumKit
   (Loop-only patch, modern patterns)
