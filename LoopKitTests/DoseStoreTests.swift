@@ -1262,6 +1262,14 @@ class DoseStoreTests: PersistenceControllerTestCase {
 
     /// A Medtronic pump's suspend and resume are final before Loop's temp basal is.
     func testBasalAroundASuspendIsSavedWhenTheTempBasalEndsLater() async throws {
+        try await assertBasalAroundASuspendIsSaved(pumpReturnsToScheduledBasal: true)
+    }
+
+    func testTempBasalThatContinuesAfterASuspendIsSaved() async throws {
+        try await assertBasalAroundASuspendIsSaved(pumpReturnsToScheduledBasal: false)
+    }
+
+    private func assertBasalAroundASuspendIsSaved(pumpReturnsToScheduledBasal: Bool) async throws {
         let now = testingDate("2024-10-14 16:37:08 +0000")
         let doseStore = await defaultStore(testingDate: now)
         let start = now - .minutes(30)
@@ -1288,17 +1296,20 @@ class DoseStoreTests: PersistenceControllerTestCase {
         try await report(at: resumeDate + 1, [running, suspend(isMutable: true), resume(isMutable: true)])
 
         let scheduled = NewPumpEvent(date: resumeDate - 1, dose: DoseEntry(type: .basal, startDate: resumeDate - 1, endDate: resumeDate + .hours(24), value: 1.2, unit: .unitsPerHour), raw: Data("basal profile start".utf8), title: "BasalProfileStart")
-        try await report(at: replacedDate - 1, [running, suspend(isMutable: false), scheduled, resume(isMutable: false)])
+        try await report(at: replacedDate - 1, [running, suspend(isMutable: false)] + (pumpReturnsToScheduledBasal ? [scheduled] : []) + [resume(isMutable: false)])
         try await report(at: replacedDate, [
             tempBasal(start, end: replacedDate, value: 2, isMutable: false),
             tempBasal(replacedDate, end: replacedDate + .minutes(30), value: 0.5, isMutable: true),
         ])
 
         let saved = try await doseStore.insulinDeliveryStore.getDoseEntries(includeMutable: true).sorted { $0.startDate < $1.startDate }
-        XCTAssertEqual(saved.map(\.type), [.tempBasal, .suspend, .basal, .tempBasal])
+        XCTAssertEqual(saved.map(\.type), [.tempBasal, .suspend, pumpReturnsToScheduledBasal ? .basal : .tempBasal, .tempBasal])
         XCTAssertEqual(saved.map(\.startDate), [start, suspendDate, resumeDate, replacedDate])
         XCTAssertEqual(saved.map(\.endDate).dropLast(), [suspendDate, resumeDate, replacedDate])
         XCTAssertEqual(saved.map(\.isMutable), [false, false, false, true])
+        // 2 U/h for 5 minutes, then 5 minutes of either the temp basal or 1.2 U/h
+        XCTAssertEqual(saved[0].deliveredUnits ?? 0, 0.15, accuracy: 0.03)
+        XCTAssertEqual(saved[2].deliveredUnits ?? 0, pumpReturnsToScheduledBasal ? 0.1 : 0.15, accuracy: 0.03)
     }
 
     func testPumpReplacementSeparatesReservoirValues() async throws {
