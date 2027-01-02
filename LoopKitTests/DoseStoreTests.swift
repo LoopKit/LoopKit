@@ -1319,6 +1319,9 @@ class DoseStoreTests: PersistenceControllerTestCase {
         XCTAssertEqual(accounting[0].expectedUnits, 2.5, accuracy: 0.0001)
         XCTAssertEqual(accounting[1].measuredUnits, 1, accuracy: 0.0001)
         XCTAssertEqual(accounting[1].difference, 1 - 10.0 / 60, accuracy: 0.0001)
+        // Saved basal starts at the first pump event, 10 minutes into this pair
+        XCTAssertEqual(try XCTUnwrap(accounting[0].savedUnits), 2 + 20.0 / 60, accuracy: 0.0001)
+        XCTAssertEqual(try XCTUnwrap(accounting[1].savedUnits), 10.0 / 60, accuracy: 0.0001)
 
         let report = await doseStore.generateDiagnosticReport()
         XCTAssertTrue(report.contains("* intervals: 2, measuredUnits: 3.500, expectedUnits: 2.667, difference: 0.833, largestIntervalDifference: 0.833"), report)

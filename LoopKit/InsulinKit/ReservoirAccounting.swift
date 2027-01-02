@@ -13,6 +13,9 @@ public struct ReservoirAccountingInterval: Equatable {
     public let endVolume: Double
     /// Units delivered between the readings according to pump events and the basal schedule
     public let expectedUnits: Double
+    /// Units delivered between the readings according to the saved doses that dosing reads, with nothing added
+    /// for time they leave uncovered. Nil for readings after the last reconciliation, which aren't saved yet.
+    public let savedUnits: Double?
 
     /// The drop in the reservoir
     public var measuredUnits: Double {
@@ -67,7 +70,9 @@ extension Collection where Element == DoseEntry {
                     continue
                 }
                 addScheduledBasal(until: doseStart)
-                if dose.type != .suspend {
+                if dose.type == .basal {
+                    units += dose.unitsPerHour * doseEnd.timeIntervalSince(doseStart).hours
+                } else if dose.type == .tempBasal {
                     units += dose.trimmed(from: doseStart, to: doseEnd)?.unitsInDeliverableIncrements ?? 0
                 }
                 basalCoveredUntil = doseEnd

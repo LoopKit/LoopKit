@@ -1338,6 +1338,9 @@ extension DoseStore {
             return []
         }
         let basalHistory = try await delegate.scheduledBasalHistory(from: first.startDate, to: last.startDate)
+        let savedDoses = try await insulinDeliveryStore.getDoseEntries(start: first.startDate, end: last.startDate, includeMutable: true)
+            .sorted { $0.startDate < $1.startDate }
+        let savedUntil = lastPumpEventsReconciliation ?? .distantPast
 
         return zip(readings, readings.dropFirst()).compactMap { (previous, next) in
             guard next.unitVolume <= previous.unitVolume,
@@ -1351,7 +1354,8 @@ extension DoseStore {
                 endDate: next.startDate,
                 startVolume: previous.unitVolume,
                 endVolume: next.unitVolume,
-                expectedUnits: doses.unitsDelivered(from: previous.startDate, to: next.startDate, basalHistory: basalHistory)
+                expectedUnits: doses.unitsDelivered(from: previous.startDate, to: next.startDate, basalHistory: basalHistory),
+                savedUnits: next.startDate <= savedUntil ? savedDoses.unitsDelivered(from: previous.startDate, to: next.startDate, basalHistory: []) : nil
             )
         }
     }
@@ -1432,9 +1436,12 @@ extension DoseStore {
             let expected = accounting.reduce(0) { $0 + $1.expectedUnits }
             let largest = accounting.map { abs($0.difference) }.max() ?? 0
             report.append(String(format: "* intervals: %d, measuredUnits: %.3f, expectedUnits: %.3f, difference: %.3f, largestIntervalDifference: %.3f", accounting.count, measured, expected, measured - expected, largest))
-            report.append("* ReservoirAccountingInterval(startDate, endDate, measuredUnits, expectedUnits, difference)")
+            let saved = accounting.filter { $0.savedUnits != nil }
+            report.append(String(format: "* savedIntervals: %d, measuredUnits: %.3f, savedUnits: %.3f", saved.count, saved.reduce(0) { $0 + $1.measuredUnits }, saved.reduce(0) { $0 + ($1.savedUnits ?? 0) }))
+            report.append("* ReservoirAccountingInterval(startDate, endDate, measuredUnits, expectedUnits, difference, savedUnits)")
             for interval in accounting {
-                report.append("* \(interval.startDate), \(interval.endDate), " + String(format: "%.3f, %.3f, %.3f", interval.measuredUnits, interval.expectedUnits, interval.difference))
+                let savedUnits = interval.savedUnits.map { String(format: "%.3f", $0) } ?? "nil"
+                report.append("* \(interval.startDate), \(interval.endDate), " + String(format: "%.3f, %.3f, %.3f, ", interval.measuredUnits, interval.expectedUnits, interval.difference) + savedUnits)
             }
 
             if let reportJournal {
