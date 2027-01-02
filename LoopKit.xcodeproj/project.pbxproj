@@ -116,6 +116,12 @@
 		C0A1B2C3D4E5F60718293A03 /* ComponentReplacement.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A1B2C3D4E5F60718293A02 /* ComponentReplacement.swift */; };
 		C0A1B2C3D4E5F60718293A04 /* ComponentReplacement.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A1B2C3D4E5F60718293A02 /* ComponentReplacement.swift */; };
 		4322B77D202FA2AF0002837D /* NewPumpEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4302F4EA1D50670500F0FCAF /* NewPumpEvent.swift */; };
+		D05E7A0000000000000000A2 /* PumpReportJournal.swift in Sources */ = {isa = PBXBuildFile; fileRef = D05E7A0000000000000000A1 /* PumpReportJournal.swift */; };
+		D05E7A0000000000000000A3 /* PumpReportJournal.swift in Sources */ = {isa = PBXBuildFile; fileRef = D05E7A0000000000000000A1 /* PumpReportJournal.swift */; };
+		D05E7A0000000000000000B2 /* ReservoirAccounting.swift in Sources */ = {isa = PBXBuildFile; fileRef = D05E7A0000000000000000B1 /* ReservoirAccounting.swift */; };
+		D05E7A0000000000000000B3 /* ReservoirAccounting.swift in Sources */ = {isa = PBXBuildFile; fileRef = D05E7A0000000000000000B1 /* ReservoirAccounting.swift */; };
+		D05E7A0000000000000000C2 /* PumpReportJournalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D05E7A0000000000000000C1 /* PumpReportJournalTests.swift */; };
+		D05E7A0000000000000000D2 /* ReservoirAccountingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D05E7A0000000000000000D1 /* ReservoirAccountingTests.swift */; };
 		4322B77E202FA2AF0002837D /* PersistedPumpEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4302F4EC1D5068CE00F0FCAF /* PersistedPumpEvent.swift */; };
 		4322B77F202FA2AF0002837D /* PersistenceController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43D8FEE21C7294D50073BE78 /* PersistenceController.swift */; };
 		4322B780202FA2AF0002837D /* PumpEvent+CoreDataClass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43DFE27B1CB1D6A600EFBE95 /* PumpEvent+CoreDataClass.swift */; };
@@ -1202,6 +1208,10 @@
 		4302F4E81D5066F400F0FCAF /* ReservoirValue.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReservoirValue.swift; sourceTree = "<group>"; };
 		C0A1B2C3D4E5F60718293A02 /* ComponentReplacement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComponentReplacement.swift; sourceTree = "<group>"; };
 		4302F4EA1D50670500F0FCAF /* NewPumpEvent.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NewPumpEvent.swift; sourceTree = "<group>"; };
+		D05E7A0000000000000000A1 /* PumpReportJournal.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PumpReportJournal.swift; sourceTree = "<group>"; };
+		D05E7A0000000000000000B1 /* ReservoirAccounting.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReservoirAccounting.swift; sourceTree = "<group>"; };
+		D05E7A0000000000000000C1 /* PumpReportJournalTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PumpReportJournalTests.swift; sourceTree = "<group>"; };
+		D05E7A0000000000000000D1 /* ReservoirAccountingTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReservoirAccountingTests.swift; sourceTree = "<group>"; };
 		4302F4EC1D5068CE00F0FCAF /* PersistedPumpEvent.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PersistedPumpEvent.swift; sourceTree = "<group>"; };
 		43177D071D37306D0006E908 /* GlucoseRangeOverrideTableViewCell.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = GlucoseRangeOverrideTableViewCell.xib; sourceTree = "<group>"; };
 		43177D091D3732C70006E908 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -2567,6 +2577,8 @@
 				B4CEE2A4256E91290093111B /* DoseProgressTests.swift */,
 				635BA87E8AE6B0570F38FBCA /* PresetsTrainingTests.swift */,
 				43A067121F245A2F00E9E90F /* DoseStoreTests.swift */,
+				D05E7A0000000000000000C1 /* PumpReportJournalTests.swift */,
+				D05E7A0000000000000000D1 /* ReservoirAccountingTests.swift */,
 				B7C1D2E3F4A5B6C7D8E9F010 /* DoseMetadataStoreTests.swift */,
 				A971C8A323C6B1890099BEFC /* DosingDecisionStoreTests.swift */,
 				437AFF1B203A45CF008C4892 /* Extensions */,
@@ -2674,6 +2686,8 @@
 				4302F4EA1D50670500F0FCAF /* NewPumpEvent.swift */,
 				4302F4EC1D5068CE00F0FCAF /* PersistedPumpEvent.swift */,
 				A93CA898278D08CC003B5A01 /* PumpAlarmType.swift */,
+				D05E7A0000000000000000A1 /* PumpReportJournal.swift */,
+				D05E7A0000000000000000B1 /* ReservoirAccounting.swift */,
 				43DFE27B1CB1D6A600EFBE95 /* PumpEvent+CoreDataClass.swift */,
 				43DFE27C1CB1D6A600EFBE95 /* PumpEvent+CoreDataProperties.swift */,
 				43DFE27F1CB1E12D00EFBE95 /* PumpEventType.swift */,
@@ -4122,6 +4136,8 @@
 				43D8FDF71C7290350073BE78 /* DailyValueSchedule.swift in Sources */,
 				C0A1B2C3D4E5F60718293A03 /* ComponentReplacement.swift in Sources */,
 				4322B77D202FA2AF0002837D /* NewPumpEvent.swift in Sources */,
+				D05E7A0000000000000000A2 /* PumpReportJournal.swift in Sources */,
+				D05E7A0000000000000000B2 /* ReservoirAccounting.swift in Sources */,
 				C1B8E6E52A1BB14E00AF38D0 /* HealthKitSampleStore.swift in Sources */,
 				434113AA20F171CB00D05747 /* CachedInsulinDeliveryObject+CoreDataClass.swift in Sources */,
 				432CF86F20D76CCF0066B889 /* GlucoseTrend.swift in Sources */,
@@ -4332,6 +4348,8 @@
 				A9DF02D324F762DC00B7C988 /* CarbStoreTests.swift in Sources */,
 				C7E5A1B2C3D4E5F60718293B /* CgmEventStoreTests.swift in Sources */,
 				437874B5202FDD1200A3D8B9 /* DoseStoreTests.swift in Sources */,
+				D05E7A0000000000000000C2 /* PumpReportJournalTests.swift in Sources */,
+				D05E7A0000000000000000D2 /* ReservoirAccountingTests.swift in Sources */,
 				A985465125144ABA0099C1A6 /* NotificationSettingsTests.swift in Sources */,
 				B455F4DF2600E0A8000ED456 /* GlucoseRangeTests.swift in Sources */,
 				A9D3FF192A6C2C85000C891D /* PredictedGlucoseChartTests.swift in Sources */,
@@ -4523,6 +4541,8 @@
 				A9E6758E22713F4700E25293 /* DailyValueSchedule.swift in Sources */,
 				C0A1B2C3D4E5F60718293A04 /* ComponentReplacement.swift in Sources */,
 				A9E6758F22713F4700E25293 /* NewPumpEvent.swift in Sources */,
+				D05E7A0000000000000000A3 /* PumpReportJournal.swift in Sources */,
+				D05E7A0000000000000000B3 /* ReservoirAccounting.swift in Sources */,
 				A9E6759022713F4700E25293 /* CachedInsulinDeliveryObject+CoreDataClass.swift in Sources */,
 				C1CEBFD429BA9D57007FD8A3 /* HKUnit.swift in Sources */,
 				840A2D832E39649500D4E245 /* ModelMappingv4v5Tov6Policy.swift in Sources */,
