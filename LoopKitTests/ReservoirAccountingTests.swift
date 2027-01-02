@@ -58,6 +58,16 @@ final class ReservoirAccountingTests: XCTestCase {
         XCTAssertEqual(units([suspend], from: 20, to: 30), 0, accuracy: 0.0001)
     }
 
+    func testTempBasalContinuesAfterSuspend() {
+        let doses = [
+            DoseEntry(type: .tempBasal, startDate: at(0), endDate: at(30), value: 3, unit: .unitsPerHour),
+            DoseEntry(suspendDate: at(10)),
+            DoseEntry(resumeDate: at(20)),
+        ].reconciled()
+        // 10 min at 3 U/h on each side of the suspend, then 10 min scheduled
+        XCTAssertEqual(units(doses, from: 0, to: 40), 0.5 + 0.5 + 10.0 / 60, accuracy: 0.0001)
+    }
+
     func testDosesOutsideTheSpanAreIgnored() {
         let doses = [
             DoseEntry(type: .tempBasal, startDate: at(-40), endDate: at(-10), value: 5, unit: .unitsPerHour),
