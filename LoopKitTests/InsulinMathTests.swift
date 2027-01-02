@@ -230,6 +230,19 @@ class InsulinMathTests: XCTestCase {
         }
     }
 
+    func testReconcileSuspendSplitsDeliveredUnits() {
+        let start = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        let tempBasal = DoseEntry(type: .tempBasal, startDate: start, endDate: start + .minutes(30), value: 2, unit: .unitsPerHour, deliveredUnits: 1)
+        let suspend = DoseEntry(suspendDate: start + .minutes(12))
+        let resume = DoseEntry(resumeDate: start + .minutes(18))
+
+        let delivered = [tempBasal, suspend, resume].reconciled().filter { $0.type == .tempBasal }.compactMap(\.deliveredUnits)
+
+        XCTAssertEqual(delivered.count, 2)
+        XCTAssertEqual(delivered.first ?? 0, 0.4, accuracy: 0.001)
+        XCTAssertEqual(delivered.last ?? 0, 0.4, accuracy: 0.001)
+    }
+
     func testReconcileTempBasals() {
         // Fixture contains numerous overlapping temp basals, as well as a Suspend event interleaved with a temp basal
         let input = loadDoseFixture("reconcile_history_input")
