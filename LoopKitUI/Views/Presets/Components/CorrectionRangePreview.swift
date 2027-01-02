@@ -81,7 +81,7 @@ public struct CorrectionRangePreview: View {
     }
 
     var highInsulinNeedsWarningText: String {
-        String(format: NSLocalizedString("%1$@ will set your correction range to 110 mg/dL or higher when this preset is enabled.", comment: "The format string for the high insulin needs preset warning text on the preset preview screen. (1: app name)"), appName)
+        String(format: LocalizedString("%1$@ will set your correction range to 110 mg/dL or higher when this preset is enabled.", comment: "The format string for the high insulin needs preset warning text on the preset preview screen. (1: app name)"), appName)
     }
 
     private var guardrailWarningIfNecessary: some View {
@@ -104,7 +104,7 @@ public struct CorrectionRangePreview: View {
     public var body: some View {
         VStack(alignment: .center, spacing: 12) {
             HStack {
-                Text("Correction Range")
+                Text(LocalizedString("Correction Range", comment: ""))
                     .font(.headline)
                 Spacer()
                 if showDisclosure {
@@ -115,10 +115,10 @@ public struct CorrectionRangePreview: View {
             VStack(spacing: 4) {
                 if let range {
                     correctionRangeLabel(range: range).accessibilityIdentifier("text_CorrectionRangePreview")
-                    Text("Adjusted Range")
+                    Text(LocalizedString("Adjusted Range", comment: ""))
                 } else {
                     correctionRangeLabel(range: scheduledRange).accessibilityIdentifier("text_CorrectionRangePreview")
-                    Text("Scheduled Range")
+                    Text(LocalizedString("Scheduled Range", comment: ""))
                 }
             }
             guardrailWarningIfNecessary

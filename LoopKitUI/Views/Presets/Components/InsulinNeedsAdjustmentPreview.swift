@@ -57,7 +57,7 @@ public struct InsulinNeedsAdjustmentPreview: View {
     public var body: some View {
         VStack(alignment: .center, spacing: 8) {
             HStack {
-                Text("Overall Insulin")
+                Text(LocalizedString("Overall Insulin", comment: ""))
                     .font(.headline)
                 Spacer()
                 if showDisclosure {
@@ -68,7 +68,7 @@ public struct InsulinNeedsAdjustmentPreview: View {
             Text(insulinPercentage.formatted(.percent.precision(.fractionLength(0))))
                 .font(.system(size: 34, weight: .semibold))
                 .foregroundColor(valueColor)
-            Text("of scheduled")
+            Text(LocalizedString("of scheduled", comment: ""))
             guardrailWarningIfNecessary
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundColor(.primary)

@@ -41,8 +41,8 @@ struct ExistingPresetInsulinNeedsEdit: View {
                 )
             } else if presetUsesScheduledRange && editedScale == 1 {
                 NoticeView(
-                    title: Text("Adjust Overall Insulin Needs"),
-                    caption: Text("With correction range set to using your scheduled range, overall insulin needs adjustment is required.")
+                    title: Text(LocalizedString("Adjust Overall Insulin Needs", comment: "")),
+                    caption: Text(LocalizedString("With correction range set to using your scheduled range, overall insulin needs adjustment is required.", comment: ""))
                 )
             }
             actionButton
@@ -52,13 +52,13 @@ struct ExistingPresetInsulinNeedsEdit: View {
             trailing: cancelButton
         )
         .navigationBarTitleDisplayMode(.inline)
-        .navigationTitle("Edit Preset")
+        .navigationTitle(LocalizedString("Edit Preset", comment: ""))
     }
 
     private var cancelButton: some View {
         Group {
             if editedScale != scaleFactor {
-                Button("Cancel") {
+                Button(LocalizedString("Cancel", comment: "")) {
                     dismiss()
                 }
                 .foregroundColor(.blue)
@@ -68,7 +68,7 @@ struct ExistingPresetInsulinNeedsEdit: View {
 
 
     private var actionButton: some View {
-        Button("Save") {
+        Button(LocalizedString("Save", comment: "")) {
             scaleFactor = editedScale
             dismiss()
         }

@@ -147,10 +147,10 @@ public enum LoopUnit: Sendable, CaseIterable {
     
     public var localizedShortUnitString: String {
         switch self {
-        case .millimolesPerLiter: return NSLocalizedString("mmol/L", comment: "The short unit display string for millimoles of glucose per liter")
-        case .milligramsPerDeciliter: return NSLocalizedString("mg/dL", comment: "The short unit display string for milligrams of glucose per decilter")
-        case .internationalUnit: return NSLocalizedString("U", comment: "The short unit display string for international units of insulin")
-        case .gram: return NSLocalizedString("g", comment: "The short unit display string for grams")
+        case .millimolesPerLiter: return LocalizedString("mmol/L", comment: "The short unit display string for millimoles of glucose per liter")
+        case .milligramsPerDeciliter: return LocalizedString("mg/dL", comment: "The short unit display string for milligrams of glucose per decilter")
+        case .internationalUnit: return LocalizedString("U", comment: "The short unit display string for international units of insulin")
+        case .gram: return LocalizedString("g", comment: "The short unit display string for grams")
         default: return String(describing: self)
         }
     }

@@ -43,8 +43,8 @@ public struct CorrectionRangeOverridesEditor: View {
     public var body: some View {
         ConfigurationPage(
             title: Text(preset.therapySetting.title),
-            actionButtonTitle: Text("Confirm Preset"),
-            secondaryActionButtonTitle: Text("Edit Preset"),
+            actionButtonTitle: Text(LocalizedString("Confirm Preset", comment: "Button title to confirm preset")),
+            secondaryActionButtonTitle: Text(LocalizedString("Edit Preset", comment: "Button title to edit preset")),
             cards: {
                 // TODO: Figure out why I need to explicitly return a CardStack with 1 card here
                 CardStack(cards: [card(for: preset)])
@@ -82,7 +82,7 @@ public struct CorrectionRangeOverridesEditor: View {
             PresetCard(
                 presetId: "pre-meal",
                 icon: .image("Pre-Meal-symbol", tint: .preMeal),
-                presetName: "Pre-Meal",
+                presetName: LocalizedString("Pre-Meal", comment: "The title of pre-meal preset"),
                 duration: .untilCarbsEntered,
                 insulinMultiplier: 1,
                 correctionRange: value.preMeal,

@@ -79,7 +79,7 @@ extension FavoriteFoodListRow {
         VStack(alignment: .leading, spacing: 6) {
             Text(food.title)
             
-            Text("\(food.carbsString(formatter: carbFormatter)) carbs, \(food.absorptionTimeString(formatter: absorptionTimeFormatter)) absorption")
+            Text(String(format: LocalizedString("%@ carbs, %@ absorption", comment: "Subtitle for a favorite food showing carbs and absorption time"), food.carbsString(formatter: carbFormatter), food.absorptionTimeString(formatter: absorptionTimeFormatter)))
                 .font(.footnote)
         }
         .foregroundColor(.primary)
@@ -95,7 +95,7 @@ extension FavoriteFoodListRow {
                 .frame(width: isConfirmingDelete ? nil : 25, height: isConfirmingDelete ? nil : 25)
             
             if isConfirmingDelete {
-                Text("Delete")
+                Text(LocalizedString("Delete", comment: ""))
                     .foregroundColor(.white)
             }
             else {

@@ -48,7 +48,7 @@ public struct InsulinScaleAdjustView: View {
         // Header Section
         VStack(spacing: 16) {
             HStack {
-                Text("Overall Insulin Needs")
+                Text(LocalizedString("Overall Insulin Needs", comment: "Heading for overall insulin needs adjustment"))
                     .foregroundColor(.secondary)
                     .font(.subheadline)
                     .padding(.vertical)
@@ -63,15 +63,15 @@ public struct InsulinScaleAdjustView: View {
             .padding(.top, -5)
 
 
-            Text("Set your overall insulin needs")
+            Text(LocalizedString("Set your overall insulin needs", comment: ""))
                 .font(.title2)
                 .fontWeight(.bold)
 
-            Text("Use the + and - buttons to set whether you need") +
-            Text(" more ").fontWeight(.bold) +
-            Text("or") +
-            Text(" less ").fontWeight(.bold) +
-            Text("insulin than usual.")
+            Text(LocalizedString("Use the + and - buttons to set whether you need", comment: "")) +
+            Text(LocalizedString(" more ", comment: "")).fontWeight(.bold) +
+            Text(LocalizedString("or", comment: "")) +
+            Text(LocalizedString(" less ", comment: "")).fontWeight(.bold) +
+            Text(LocalizedString("insulin than usual.", comment: ""))
 
             adjustInsulinControls
 
@@ -144,24 +144,24 @@ public struct InsulinScaleAdjustView: View {
     private var settingsImpact: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Settings Impact")
+                Text(LocalizedString("Settings Impact", comment: ""))
                     .font(.headline)
 
                 if insulinPercentage < 100 {
-                    Text("This adjustment will make your settings weaker.")
+                    Text(LocalizedString("This adjustment will make your settings weaker.", comment: ""))
                         .fixedSize(horizontal: false, vertical: true)
                 } else if (insulinPercentage > 100) {
-                    Text("This adjustment will make your settings stronger.")
+                    Text(LocalizedString("This adjustment will make your settings stronger.", comment: ""))
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
-                    Text("No change to insulin settings.")
+                    Text(LocalizedString("No change to insulin settings.", comment: ""))
                 }
             }
 
             exampleSettings
 
             // Footer Note
-            Text("Note: These example values are based on your current settings. Values may be different when you enable the preset.")
+            Text(LocalizedString("Note: These example values are based on your current settings. Values may be different when you enable the preset.", comment: ""))
                 .font(.footnote)
                 .foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

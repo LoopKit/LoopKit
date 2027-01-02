@@ -83,7 +83,7 @@ extension CorrectionRangeOverrides: RawRepresentable {
 
 extension ClosedRange<LoopQuantity> {
     public func localizedDescription(unit: LoopUnit) -> String {
-        String(format: NSLocalizedString("%.0f - %.0f %3$@", comment: ""), lowerBound.doubleValue(for: unit), upperBound.doubleValue(for: unit), unit.unitString)
+        String(format: LocalizedString("%.0f - %.0f %3$@", comment: ""), lowerBound.doubleValue(for: unit), upperBound.doubleValue(for: unit), unit.unitString)
     }
 
     /// The values a glucose picker offers for this range in `unit`, rounded as the picker shows them.

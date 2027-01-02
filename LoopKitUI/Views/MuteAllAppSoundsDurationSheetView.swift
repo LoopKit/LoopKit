@@ -46,7 +46,7 @@ public struct DurationSheet: View {
                         .readContentHeight(to: $sheetActionContentHeight)
                 }
                 .ignoresSafeArea(.container, edges: .bottom)
-                .navigationTitle("Mute All App Sounds")
+                .navigationTitle(LocalizedString("Mute All App Sounds", comment: ""))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
@@ -88,7 +88,7 @@ public struct DurationSheet: View {
         Button {
             durationWasSelected = true
         } label: {
-            Text("Mute All App Sounds")
+            Text(LocalizedString("Mute All App Sounds", comment: ""))
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(ActionButtonStyle(.primary))
@@ -97,7 +97,7 @@ public struct DurationSheet: View {
     }
 
     private var cancelButton: some View {
-        Button("Cancel") {
+        Button(LocalizedString("Cancel", comment: "")) {
             dismiss()
             duration = nil
         }
@@ -122,7 +122,7 @@ private struct MuteSoundsDurationForm: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             if showsTitle {
-                Text("Mute All App Sounds")
+                Text(LocalizedString("Mute All App Sounds", comment: ""))
                     .font(.title2.weight(.bold))
                     .padding(.horizontal)
             }
@@ -130,7 +130,7 @@ private struct MuteSoundsDurationForm: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(
                     String(
-                        format: NSLocalizedString(
+                        format: LocalizedString(
                             "Temporarily silence all sounds from the %1$@ app.",
                             comment: "Silence all app sounds description (1: appName)"
                         ),
@@ -142,23 +142,23 @@ private struct MuteSoundsDurationForm: View {
                 if criticalAlertsEnabled {
                     Callout(
                         .warning,
-                        title: Text("Critical alerts, including Urgent Low, will be muted"),
-                        message: Text("All app sounds, including sounds for all critical alerts such as Urgent Low, Sensor Fail, Pump Expiration, and others will NOT sound for your selected time duration.")
+                        title: Text(LocalizedString("Critical alerts, including Urgent Low, will be muted", comment: "")),
+                        message: Text(LocalizedString("All app sounds, including sounds for all critical alerts such as Urgent Low, Sensor Fail, Pump Expiration, and others will NOT sound for your selected time duration.", comment: ""))
                     )
                 } else {
                     Callout(
                         .warning,
-                        title: Text("All app sounds will be muted"),
-                        message: Text("All sounds from the app, including alerts such as Urgent Low, Sensor Fail, Pump Expiration, and others will NOT sound for your selected time duration.")
+                        title: Text(LocalizedString("All app sounds will be muted", comment: "")),
+                        message: Text(LocalizedString("All sounds from the app, including alerts such as Urgent Low, Sensor Fail, Pump Expiration, and others will NOT sound for your selected time duration.", comment: ""))
                     )
                 }
 
-                Text("If vibration is enabled on your device, all alerts will still vibrate. Your insulin pump and CGM hardware may still sound.")
+                Text(LocalizedString("If vibration is enabled on your device, all alerts will still vibrate. Your insulin pump and CGM hardware may still sound.", comment: ""))
                     .padding(.horizontal)
             }
 
             Picker(selection: $duration) {
-                Text("Select")
+                Text(LocalizedString("Select", comment: ""))
                     .tag(nil as TimeInterval?)
 
                 ForEach(allowedDurations, id: \.self) { duration in
@@ -199,13 +199,13 @@ public struct ConfirmationSheet: View {
                 .foregroundStyle(guidanceColors.critical)
             
             VStack(spacing: 4) {
-                Text("All App Sounds Muted")
+                Text(LocalizedString("All App Sounds Muted", comment: ""))
                     .font(.title2.bold())
                 
-                Text("until ") + Text(resumeDate.formatted(date: .omitted, time: .shortened))
+                Text(LocalizedString("until ", comment: "")) + Text(resumeDate.formatted(date: .omitted, time: .shortened))
             }
             
-            Button("Close") {
+            Button(LocalizedString("Close", comment: "")) {
                 dismiss()
             }
             .font(.body.bold())
