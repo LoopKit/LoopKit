@@ -204,7 +204,9 @@ public struct UnfinalizedDose: RawRepresentable, Equatable, CustomStringConverti
         self.startTime = startTime
         self.duration = duration
         
-        if let doseId = (rawValue["doseId"] ?? rawValue["decisionId"]) as? UUID {
+        if let doseId = rawValue["doseId"] as? String {
+            self.doseId = UUID(uuidString: doseId)
+        } else if let doseId = (rawValue["doseId"] ?? rawValue["decisionId"]) as? UUID {
             self.doseId = doseId
         }
 
@@ -234,7 +236,7 @@ public struct UnfinalizedDose: RawRepresentable, Equatable, CustomStringConverti
         ]
         
         if let doseId {
-            rawValue["doseId"] = doseId
+            rawValue["doseId"] = doseId.uuidString
         }
 
         if let scheduledUnits = scheduledUnits {
