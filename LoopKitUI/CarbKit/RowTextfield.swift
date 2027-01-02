@@ -10,6 +10,7 @@ import SwiftUI
 
 /// A text field that supports custom input keyboards, moves the cursor to the end of the text, becomes the first responder when it's the focused row, and loses first responder when it's not
 struct RowTextField: UIViewRepresentable {
+    @Environment(\.keyboardDismissButtonStyle) private var dismissStyle
     @Binding var text: String
     @Binding var isFocused: Bool
     var maxLength: Int? = nil
@@ -35,7 +36,7 @@ struct RowTextField: UIViewRepresentable {
         configuration(textField)
         context.coordinator.next = next
         context.coordinator.prepareForEditing = prepareForEditing
-        KeyboardDismissAccessory.configureDismissal(for: textField, next: next)
+        KeyboardDismissAccessory.configureDismissal(for: textField, next: next, dismissStyle: dismissStyle)
         DispatchQueue.main.async {
             if isFocused && !textField.isFirstResponder {
                 textField.becomeFirstResponder()

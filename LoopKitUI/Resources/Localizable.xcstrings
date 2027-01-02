@@ -11426,6 +11426,9 @@
         }
       }
     },
+    "Dismiss keyboard" : {
+      "comment" : "Accessibility label for the keyboard dismissal button"
+    },
     "Done" : {
       "comment" : "Text for dismiss button\nText for done button\nVideo player done button label",
       "localizations" : {
