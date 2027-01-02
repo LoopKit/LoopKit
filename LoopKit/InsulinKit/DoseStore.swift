@@ -1008,7 +1008,19 @@ extension DoseStore {
         let basalHistory = try await delegate.scheduledBasalHistory(from: startingAt, to: endingAt)
 
         self.log.debug("Overlaying basal schedule for %d doses starting at %@", doses.count, String(describing: startingAt))
-        return doses.overlayBasal(basalHistory, endDate: endingAt, lastPumpEventsReconciliation: endingAt)
+        let overlaid = doses.overlayBasal(basalHistory, endDate: endingAt, lastPumpEventsReconciliation: endingAt)
+
+        // The next save starts where final basal delivery ends, so nothing after an unfinished dose can be final yet.
+        guard let firstUnfinished = overlaid.first(where: { $0.type != .bolus && $0.isMutable }) else {
+            return overlaid
+        }
+        return overlaid.map { dose in
+            var dose = dose
+            if dose.type != .bolus && dose.startDate >= firstUnfinished.startDate {
+                dose.isMutable = true
+            }
+            return dose
+        }
     }
 
     /// Fetches manually entered doses.
